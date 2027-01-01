@@ -26,17 +26,17 @@ const PAY_MONTHS = ["2027-01", "2026-12", "2026-11", "2026-10"];
 
 /* ---- starting data, built from ../data.js ---- */
 function seed() {
-  const people = [["محمود السيد", "m"], ["يوسف عبدالحميد", "m"], ["هدى إبراهيم", "f"], ["إيمان فتحي", "f"], ["خالد عبدالسلام", "m"]];
-  const teachers = people.map(([name, gender], i) => ({ id: "t" + (i + 1), name, gender, phone: "0100 000 01" + (i + 11), since: "2026-09-01" }));
+  const people = [["محمود السيد", "m"], ["يوسف عبدالحميد", "m"], ["هدى إبراهيم", "f"], ["إيمان فتحي", "f"], ["خالد عبدالسلام", "m"], ...MORE.people];
+  const teachers = people.map(([name, gender], i) => ({ id: "t" + (i + 1), name, gender, phone: "0100 000 01" + (i + 11), since: i < 5 ? "2026-09-01" : "2026-12-01" }));
   const pm = (t, add = 0) => { const [hh, mm] = t.split(":"); return `${+hh + 12 + add}:${mm}`; };
-  const circles = CIRCLES.map(c => ({
+  const circles = [...CIRCLES, ...MORE.circles].map(c => ({
     id: c.id, name: c.name, teacher: teachers.find(t => t.name === c.teacher).id, gender: c.gender, min: c.min, max: c.max, days: c.days,
-    from: pm(c.time), to: pm(c.time, 1), type: c.type, cap: c.cap, start: "2026-12-12", link: "https://meet.example.com/" + c.id,
-    level: { zayd: "متوسط", hafsa: "متوسط", aisha: "متقدم" }[c.id] || "مبتدئ",
+    from: pm(c.time), to: pm(c.time, 1), type: c.type, cap: c.cap, start: { zayd: "2026-11-08", ubay: "2026-11-14" }[c.id] || "2026-12-12", link: "https://meet.example.com/" + c.id,
+    level: { zayd: "متوسط", hafsa: "متوسط", aisha: "متقدم" }[c.id] || c.level || "مبتدئ", basis: c.basis, rate: c.rate,
   }));
   const price = { ubay: ["month", 2000], zayd: ["month", 2500], masud: ["session", 250], salama: ["month", 2200], hafsa: ["student", 600], aisha: ["session", 300], musa: ["student", 500] };
-  for (const c of circles) [c.basis, c.rate] = price[c.id];
-  const students = STUDENTS.map(s => ({
+  for (const c of circles) if (price[c.id]) [c.basis, c.rate] = price[c.id];
+  const students = [...STUDENTS, ...MORE.students].map(s => ({
     id: s.id, name: s.name, gender: s.gender, birth: `${2026 - s.age}-${String(s.id % 12 + 1).padStart(2, "0")}-15`, level: s.level, status: s.status,
     circles: [...s.circles, ...([10, 16, 22].includes(s.id) ? ["musa"] : [])], date: s.date, phone: s.phone,
     guardian: s.age < 18 ? s.guardian : "", fee: s.status === "active" ? s.fee : null, free: s.status === "active" && s.free, note: "",
@@ -44,10 +44,10 @@ function seed() {
   }));
   const db = { students, teachers, circles, sessions: [], fees: {}, costs: {}, payouts: [], seq: 100 };
 
-  // Session history: every scheduled day is recorded, except two left for the teacher to record.
-  const skip = ["zayd|2026-12-29", "masud|2026-12-31"], place = {};
-  for (let d = "2026-12-12"; d < TODAY; d = addDays(d, 1)) for (const c of circles) {
-    if (!c.days.includes(day(d)) || skip.includes(c.id + "|" + d)) continue;
+  // Session history: every scheduled day is recorded, except a few left for the teacher to record.
+  const skip = ["2026-11-10", "2026-11-24", "2026-12-01", "2026-12-08", "2026-12-22", "2026-12-29"].map(d => "zayd|" + d).concat("masud|2026-12-31"), place = {};
+  for (let d = "2026-11-08"; d < TODAY; d = addDays(d, 1)) for (const c of circles) {
+    if (d < c.start || !c.days.includes(day(d)) || skip.includes(c.id + "|" + d)) continue;
     const rows = {};
     for (const s of students.filter(s => s.circles.includes(c.id) && s.date <= d)) {
       const p = place[s.id] ??= { n: 0, last: null }, k = ++p.n;
@@ -70,11 +70,11 @@ function seed() {
   }
   // New memorization is optional in a revision circle: two of its students were given some last time, the others only revise.
   const lastRevision = db.sessions.filter(x => x.circle === "musa").at(-1).rows;
-  lastRevision[8].next = [107, 1, 7]; lastRevision[16].next = [80, 1, 10];
+  lastRevision[8].next = [91, 1, 15]; lastRevision[16].next = [87, 1, 10];
   for (const s of students) if (s.status === "active" && !s.free) for (const m of PAY_MONTHS)
-    if (m >= s.date.slice(0, 7) && (m < THIS_MONTH ? !(s.id === 12 || (s.id === 20 && m === "2026-12")) : s.id % 5 === 0)) db.fees[`${s.id}|${m}`] = { amount: s.fee, on: m === THIS_MONTH ? TODAY : s.date > m + "-05" ? s.date : m + "-05" };
+    if (m >= s.date.slice(0, 7) && (m < THIS_MONTH ? !(s.id === 12 || s.id % 29 === 0 || (s.id === 20 && m === "2026-12")) : s.id % 5 === 0)) db.fees[`${s.id}|${m}`] = { amount: s.fee, on: m === THIS_MONTH ? TODAY : s.date > m + "-05" ? s.date : m + "-05" };
   // Past months keep the teacher and price they had then. A null count is read from the recorded sessions.
-  for (const m of PAY_MONTHS.slice(1)) db.costs[m] = circles.map(c => {
+  for (const m of PAY_MONTHS.slice(1)) db.costs[m] = circles.slice(0, m === "2026-12" ? undefined : CIRCLES.length).map(c => {
     let n = 0; for (let d = m + "-01"; d.startsWith(m); d = addDays(d, 1)) if (c.days.includes(day(d))) n++;
     return { circle: c.id, teacher: c.teacher, basis: c.basis, rate: c.rate, count: c.basis === "month" ? 1 : c.basis === "student" ? students.filter(s => s.circles.includes(c.id)).length : m === "2026-12" ? null : n };
   });
@@ -84,6 +84,8 @@ function seed() {
   pay("t1", "2026-12", 2000 + 250 * sessionsIn("masud"), "2026-12-30");
   pay("t2", "2026-12", 3000, "2026-12-28");
   pay("t3", "2026-12", 2200, "2026-12-27"); pay("t3", "2026-12", 300 * sessionsIn("aisha"), "2026-12-31");
+  // The teachers who started in December are paid for it, except four.
+  db.costs["2026-12"].slice(CIRCLES.length).forEach((x, i) => { if (x.teacher !== "t2" && i % 4) pay(x.teacher, "2026-12", x.rate * (x.count ?? sessionsIn(x.circle)), "2026-12-30"); });
   return db;
 }
 
@@ -103,7 +105,7 @@ function nextPortion({ due, new: got, grade }, level) {
   return portionAfter(got, level);
 }
 
-const KEY = "dar-prototype-5";
+const KEY = "dar-prototype-6";
 let db;
 try { db = JSON.parse(sessionStorage.getItem(KEY)); } catch { db = null; }
 db ||= seed();
@@ -121,11 +123,15 @@ const fitsAge = (s, c) => { const a = ageOf(s.birth); return a >= c.min && a <= 
 const suitable = s => db.circles.filter(c => c.gender === s.gender && fitsAge(s, c) && places(c) > 0 && !s.circles.includes(c.id));
 const schedule = c => `${c.days.join("، ")}، الساعة ${clock(c.from)}`;
 const clash = (a, b) => a.id !== b.id && a.days.some(d => b.days.includes(d)) && a.from < b.to && b.from < a.to;
-const nextDate = c => { for (let i = 0; i < 7; i++) { const d = addDays(TODAY, i); if (c.days.includes(day(d)) && !sessionOf(c.id, d)) return d; } return addDays(TODAY, 7); };
+const nextDate = c => { for (let i = 0; i < 7; i++) { const d = addDays(TODAY, i); if (c.days.includes(day(d)) && !isRecorded(c.id, d)) return d; } return addDays(TODAY, 7); };
 const sessionOf = (cid, date) => db.sessions.find(x => x.circle === cid && x.date === date);
+// A session is recorded one student at a time. It is finished once nobody in "left" is still in the circle without a record.
+const rosterOn = (c, date) => members(c).filter(s => s.date <= date);
+const leftIn = x => (x.left || []).filter(id => studentBy(id)?.circles.includes(x.circle));
+const isRecorded = (cid, date) => { const x = sessionOf(cid, date); return !!x && !leftIn(x).length; };
 function unrecorded(c) {
   const out = [];
-  if (members(c).length) for (let d = TODAY; d >= c.start; d = addDays(d, -1)) if (c.days.includes(day(d)) && !sessionOf(c.id, d)) out.push(d);
+  for (let d = TODAY; d >= c.start; d = addDays(d, -1)) if (c.days.includes(day(d)) && !isRecorded(c.id, d) && (sessionOf(c.id, d) || rosterOn(c, d).length)) out.push(d);
   return out;
 }
 // Give a circle id to count that circle only.
@@ -146,12 +152,12 @@ function dueOf(cid, s, date) {
   const r = historyOf(s, cid).find(r => r.date < date && r.att === "present");
   return { due: r?.next, rev: r?.nextRev };
 }
-const portion = p => p ? `${SURAHS[p[0] - 1]} ${p[1]}–${p[2]}` : "";
+const portion = p => p ? `${SURAHS[p[0] - 1]} ${p[1]}\u2060–\u2060${p[2]}` : "";
 // A revision is [first surah, last surah, first ayah, last ayah]. Ayah numbers are left out when whole surahs are meant.
 function review(r) {
   if (!r) return "";
   const [s, e, a, b] = r, whole = a === 1 && b === AYAHS[e - 1], from = SURAHS[s - 1], to = SURAHS[e - 1];
-  return s === e ? whole ? from : `${from} ${a}–${b}` : whole ? `من ${from} إلى ${to}` : `من ${from} ${a} إلى ${to} ${b}`;
+  return s === e ? whole ? from : `${from} ${a}\u2060–\u2060${b}` : whole ? `من ${from} إلى ${to}` : `من ${from} ${a} إلى ${to} ${b}`;
 }
 function feeState(s, m) {
   const p = db.fees[`${s.id}|${m}`];

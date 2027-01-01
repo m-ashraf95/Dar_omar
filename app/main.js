@@ -52,6 +52,7 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => {
   const t = e.target, d = t.dataset;
+  if (t.id === "record-who") return pickStudent(t.value);
   if (d.join) $("#w" + d.join).textContent = joinWarn(studentBy(d.join), circleBy(t.value));
   if (d.month) { month[d.month] = t.value; if (LIST) openPage[LIST.id] = 1; render(); $(`[data-month="${d.month}"]`).focus(); }
   if (d.pick || d.pickall !== undefined) { const p = stateOf(LIST).picks; (d.pick ? [+d.pick] : listPage(LIST).rows.map(r => r.id)).forEach(id => t.checked ? p.add(id) : p.delete(id)); drawList(); if (d.pick) $(`[data-pick="${d.pick}"]`).focus(); }

@@ -46,7 +46,7 @@ summary{cursor:pointer;color:var(--muted)}summary:hover{color:var(--ink)}details
 .work-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px 32px;flex-basis:100%}.step{display:flex;flex-direction:column;align-items:flex-start;gap:10px}.step .field{flex:none}.step h3{margin:0;font-size:1em;font-weight:600;color:var(--teal)}.req{margin:0;line-height:1.8}.did{gap:6px 18px}.rev>span{width:22px}
 .inline{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.inline label{display:flex;align-items:center;gap:6px;font-weight:400!important;color:inherit!important}
 .rec .inline select,.rec .inline input{width:auto}.rec .inline input{width:64px!important}.rec .inline select{width:118px!important}
-.rec .err{flex-basis:100%}
+.rec .err{flex-basis:100%}.who{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.who label{font-weight:600}.who select{min-width:280px;padding:7px 10px;border:1px solid #cfc7b6;border-radius:6px;background:#fff}
 /* start page, login, registration */
 .gate{max-width:640px;margin:0 auto;padding:48px 24px 80px}.gate.wide{max-width:1120px}
 .gate-brand{text-align:center}.gate-brand .logo{margin:0 auto 10px}
@@ -86,3 +86,5 @@ summary{cursor:pointer;color:var(--muted)}summary:hover{color:var(--ink)}details
   .scroll table{min-width:620px}
 }
 .pager{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}.pager .btn{min-width:34px;padding:3px 10px}.pager [aria-current]{background:var(--teal);border-color:var(--teal);color:#fff}#foot .pager{margin:0;margin-inline-start:auto}
+/* Wide tables wrap their text, then scroll, so they never cover the side column. */
+.body,.side{grid-template-columns:minmax(0,1fr)}.body td :is(small,.wrap){white-space:normal}

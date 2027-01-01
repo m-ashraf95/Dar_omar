@@ -40,7 +40,7 @@ function commit(msg, change, to) {
 acts.undo = () => { undo?.(); undo = null; $("#toast").classList.remove("on"); };
 
 /* ---- pages of long lists ---- */
-const PAGE_ROWS = 20, PAGE_SESSIONS = 10;
+const PAGE_ROWS = 20, PAGE_SESSIONS = 10, PAGE_HOME = 4, PAGE_MEMBERS = 10, PAGE_CIRCLE = 5;
 const openPage = {};
 function cutPage(key, list, size) {
   const last = Math.max(1, Math.ceil(list.length / size)), now = openPage[key] = Math.min(openPage[key] || 1, last), start = (now - 1) * size;
@@ -149,16 +149,17 @@ const grid = (head, rows) => h`<div class="scroll"><table><thead><tr>${head.map(
 const page = ({ crumb, title, sub, actions, body, side }) => h`${crumb && h`<a class="crumb" href="${crumb[0]}">${crumb[1]}</a>`}<header><div><h1>${title}</h1>${sub && h`<p class="sub">${sub}</p>`}</div>${actions && h`<div class="acts">${actions}</div>`}</header>
   <div class="cols ${!side && "one"}">${side ? h`${body instanceof Raw && body.s.startsWith("<form") ? body : h`<div class="body">${body}</div>`}<div class="side" id="formside">${side}</div>` : body}</div>`;
 const missing = back => ({ title: "غير موجود", html: page({ title: "هذه الصفحة غير موجودة", sub: "ربما تم التراجع عن إضافتها.", body: h`<div class="body"><p><a class="btn" href="${back}">رجوع</a></p></div>` }) });
+const wrapped = text => text && h`<span class="wrap">${text}</span>`;
 const ofCame = a => a.all ? `${a.came} من ${a.all}` : h`<span class="muted">لا يوجد</span>`;
 const gradeOf = (g, note) => h`${g === REDO ? st("pending", REDO) : g}${note && h`<small>${note}</small>`}`;
 const gotOf = r => r.done === "none" ? st("nocircle", DONE.none) : h`${portion(r.new)}${r.done === "part" && h`<small>جزء من المطلوب</small>`}`;
 const workOf = x => x.due || x.rev ? h`${portion(x.due)}${x.rev && h`<small>مراجعة: ${review(x.rev)}</small>`}` : h`<span class="muted">لا يوجد</span>`;
 // The students of a circle and their progress in it, for the teacher and the admin. Each page adds its own last cell.
 const circleProgress = (c, href, last) => { const list = members(c), none = h`<span class="muted">لا يوجد</span>`;
-  return list.length ? grid(["الطالب", "الحضور", "السور المكتملة", "آخر حفظ", "آخر مراجعة", "آخر تقييم", "المطلوب للحصة القادمة", ""], list.map(s => {
+  return list.length ? paged("members-" + c.id, list, PAGE_MEMBERS, rows => grid(["الطالب", "الحضور", "السور المكتملة", "آخر حفظ", "آخر مراجعة", "آخر تقييم", "المطلوب للحصة القادمة", ""], rows.map(s => {
     const came = historyOf(s, c.id).filter(r => r.att === "present"), grade = came.find(r => r.grade)?.grade;
-    return [h`<a href="${href(s)}"><strong>${s.name}</strong></a><small>العمر ${ageOf(s.birth)}، ${s.level}</small>`, ofCame(attendance(s, c.id)), memorized(s, c.id).filter(x => x.done === x.total).length, portion(lastNew(s, c.id)) || none, review(came.find(r => r.rev)?.rev) || none, grade ? gradeOf(grade) : none, workOf(dueOf(c.id, s, "9999")), last(s)];
-  })) : h`<p class="note">لا يوجد طلاب في هذه الحلقة بعد.</p>`; };
+    return [h`<a href="${href(s)}"><strong>${s.name}</strong></a><small>العمر ${ageOf(s.birth)}، ${s.level}</small>`, ofCame(attendance(s, c.id)), memorized(s, c.id).filter(x => x.done === x.total).length, portion(lastNew(s, c.id)) || none, wrapped(review(came.find(r => r.rev)?.rev)) || none, grade ? gradeOf(grade) : none, workOf(dueOf(c.id, s, "9999")), last(s)];
+  }))) : h`<p class="note">لا يوجد طلاب في هذه الحلقة بعد.</p>`; };
 // What is required from a student next, in each of their circles.
 const nextWork = s => { const work = s.circles.map(circleBy).map(c => ({ c, ...dueOf(c.id, s, "9999") })).filter(x => x.due || x.rev);
   return work.length > 0 && h`<section><h2>المطلوب للحصة القادمة</h2>${rowsOrNote(work, x => h`<strong>${x.c.name}</strong><span>${[x.due && `حفظ: ${portion(x.due)}`, x.rev && `مراجعة: ${review(x.rev)}`].filter(Boolean).join("، ")}</span>`, "")}</section>`; };
@@ -167,5 +168,5 @@ function progress(s, cid) {
   const a = attendance(s, cid), m = memorized(s, cid), log = historyOf(s, cid);
   return { summary: h`<section class="s-sum"><h2>الحفظ والحضور</h2><dl class="pair"><div><dt>الحضور</dt><dd>${a.all ? `${a.came} من ${a.all}` : "لا توجد حصص"}</dd></div><div><dt>السور المكتملة</dt><dd>${m.filter(x => x.done === x.total).length}</dd></div></dl>
       ${m.length > 0 && h`${paged(`surahs-${s.id}-${cid || ""}`, m, PAGE_SESSIONS, rows => h`<ul class="plain surahs">${rows.map(x => h`<li><span>${x.name}</span><i class="bar"><i style="width:${Math.round(100 * x.done / x.total)}%"></i></i><span>${x.done === x.total ? "مكتملة" : `${x.done} من ${x.total}`}</span></li>`)}</ul>`)}`}</section>`,
-    log: () => h`<section class="s-log"><h2>${cid ? "السجل الكامل في هذه الحلقة" : "سجل الحصص"}</h2>${log.length ? paged(`log-${s.id}-${cid || ""}`, log, PAGE_SESSIONS, rows => grid(["التاريخ", ...(cid ? [] : ["الحلقة"]), "الحضور", "المطلوب", "ما حفظه", "المراجعة", "التقييم"], rows.map(r => [h`<span class="date">${longDate(r.date)}</span>`, ...(cid ? [] : [circleBy(r.circle)?.name]), r.att === "present" ? ATT.present : st("nocircle", ATT[r.att]), portion(r.due), gotOf(r), review(r.rev), gradeOf(r.grade, r.note)]))) : h`<p class="note">لا توجد حصص مسجلة بعد.</p>`}</section>` };
+    log: () => h`<section class="s-log"><h2>${cid ? "السجل الكامل في هذه الحلقة" : "سجل الحصص"}</h2>${log.length ? paged(`log-${s.id}-${cid || ""}`, log, PAGE_SESSIONS, rows => grid(["التاريخ", ...(cid ? [] : ["الحلقة"]), "الحضور", "المطلوب", "ما حفظه", "المراجعة", "التقييم"], rows.map(r => [h`<span class="date">${longDate(r.date)}</span>`, ...(cid ? [] : [circleBy(r.circle)?.name]), r.att === "present" ? ATT.present : st("nocircle", ATT[r.att]), portion(r.due), gotOf(r), wrapped(review(r.rev)), gradeOf(r.grade, r.note)]))) : h`<p class="note">لا توجد حصص مسجلة بعد.</p>`}</section>` };
 }
