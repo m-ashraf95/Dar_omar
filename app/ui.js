@@ -10,9 +10,9 @@ const st = (key, text) => h`<span class="st ${key}">${text}</span>`;
 const btn = (act, id, text, cls = "") => h`<button type="button" class="btn ${cls}" data-act="${act}" data-id="${id}">${text}</button>`;
 const option = (v, text, now, off) => h`<option value="${v}" ${String(v) === String(now ?? "") && "selected"} ${off && "disabled"}>${text}</option>`;
 
-let look = "mix", me = { role: "admin", teacher: "t2", student: 8 };
-try { const u = JSON.parse(sessionStorage.getItem(KEY + "-ui")); if (u) ({ look, me } = u); } catch { /* defaults */ }
-const saveUi = () => { try { sessionStorage.setItem(KEY + "-ui", JSON.stringify({ look, me })); } catch { /* ignore */ } };
+let me = { role: "admin", teacher: "t2", student: 8 };
+try { const u = JSON.parse(sessionStorage.getItem(KEY + "-ui")); if (u) me = u.me; } catch { /* defaults */ }
+const saveUi = () => { try { sessionStorage.setItem(KEY + "-ui", JSON.stringify({ me })); } catch { /* ignore */ } };
 
 const acts = {}, routes = [];
 // route("#/path/:id", version, role, screen(params) -> { title, html, kind }, name for the screens map)
@@ -39,11 +39,10 @@ function commit(msg, change, to) {
 }
 acts.undo = () => { undo?.(); undo = null; $("#toast").classList.remove("on"); };
 
-/* ---- lists: one description, drawn as a full-height sheet (mix) or an open page (quiet) ---- */
+/* ---- lists: one description, drawn as a full-height sheet ---- */
 let LIST = null;
 const listState = {};
 const stateOf = L => listState[L.id] ??= { q: "", f: {}, sort: L.sort, picks: new Set() };
-const colsOf = L => L.cols.filter(c => !c.look || c.look === look);
 function listRows(L) {
   const s = stateOf(L), q = fold(s.q), col = L.cols.find(c => c.key === s.sort.key) || L.cols[0];
   return L.rows().filter(r => (!q || fold(L.search(r)).includes(q)) && L.filters.every(f => !s.f[f.key] || f.test(r, s.f[f.key])))
@@ -51,28 +50,22 @@ function listRows(L) {
 }
 function listView(L) {
   LIST = L;
-  const s = stateOf(L), mix = look === "mix", cols = colsOf(L), bulk = mix && L.bulk;
-  const pick = f => h`<select data-filter="${f.key}" aria-label="${f.label}">${option("", mix ? "الكل" : f.all, s.f[f.key])}${f.options.map(([v, t]) => option(v, t, s.f[f.key]))}</select>`;
+  const s = stateOf(L), cols = L.cols, bulk = L.bulk;
+  const pick = f => h`<select data-filter="${f.key}" aria-label="${f.label}">${option("", "الكل", s.f[f.key])}${f.options.map(([v, t]) => option(v, t, s.f[f.key]))}</select>`;
   const search = h`<input type="search" data-search aria-label="بحث" placeholder="${L.hint}" value="${s.q}">`;
-  const tab = !mix && L.filters.find(f => f.key === L.tabs);
   const table = h`<div class="scroll"><table><thead><tr>${bulk && h`<th class="num"><input type="checkbox" data-pickall aria-label="تحديد الكل"></th>`}${cols.map(c => h`<th scope="col" data-col="${c.key}">${c.sort ? h`<button type="button" data-sort="${c.key}">${c.label}</button>` : c.label || h`<span class="sr">إجراءات</span>`}</th>`)}</tr>
-    ${mix && L.filters.length && h`<tr class="f">${bulk && h`<th></th>`}${cols.map(c => { const f = L.filters.find(f => f.key === c.key); return h`<th>${f && pick(f)}</th>`; })}</tr>`}</thead><tbody id="rows"></tbody></table>
+    ${L.filters.length > 0 && h`<tr class="f">${bulk && h`<th></th>`}${cols.map(c => { const f = L.filters.find(f => f.key === c.key); return h`<th>${f && pick(f)}</th>`; })}</tr>`}</thead><tbody id="rows"></tbody></table>
     <div id="empty" hidden><p>لا توجد نتائج مطابقة.</p><button type="button" class="btn" data-act="clear">مسح البحث والتصفية</button></div></div>`;
-  return mix ? h`<header><h1>${L.title}</h1>${search}<button type="button" class="btn" data-act="clear">مسح التصفية</button>${L.extra?.()}<span class="gap"></span>${bulk && h`<button type="button" class="btn" id="bulk" data-act="${L.bulk.act}">${L.bulk.text}</button>`}${L.action}</header>
-    <div class="work">${table}${L.panel && h`<section id="panel" aria-label="اللوحة الجانبية"></section>`}</div><footer id="foot"></footer>`
-  : h`<header><h1>${L.title}</h1>${L.action}</header>${L.summary && h`<div id="summary"></div>`}
-    ${tab && h`<div class="tabs" role="group" aria-label="${tab.label}">${[["", "الكل"], ...tab.options].map(([v, t]) => h`<button type="button" data-tab="${v}">${t} <span></span></button>`)}</div>`}
-    <div class="tools">${search}${L.extra?.()}${L.filters.filter(f => f !== tab).map(pick)}</div>${table}`;
+  return h`<header><h1>${L.title}</h1>${search}<button type="button" class="btn" data-act="clear">مسح التصفية</button>${L.extra?.()}<span class="gap"></span>${bulk && h`<button type="button" class="btn" id="bulk" data-act="${L.bulk.act}">${L.bulk.text}</button>`}${L.action}</header>
+    <div class="work">${table}${L.panel && h`<section id="panel" aria-label="اللوحة الجانبية"></section>`}</div><footer id="foot"></footer>`;
 }
 function drawList() {
-  const L = LIST, s = stateOf(L), rows = listRows(L), all = L.rows(), bulk = look === "mix" && L.bulk;
-  $("#rows").innerHTML = val(rows.map(r => h`<tr class="${L.selected?.(r) && "sel"}">${bulk && h`<td class="num"><input type="checkbox" data-pick="${r.id}" ${s.picks.has(r.id) && "checked"} aria-label="تحديد ${r.name}"></td>`}${colsOf(L).map(c => h`<td class="${c.cls}">${c.cell(r)}</td>`)}</tr>`));
+  const L = LIST, s = stateOf(L), rows = listRows(L), all = L.rows(), bulk = L.bulk;
+  $("#rows").innerHTML = val(rows.map(r => h`<tr class="${L.selected?.(r) && "sel"}">${bulk && h`<td class="num"><input type="checkbox" data-pick="${r.id}" ${s.picks.has(r.id) && "checked"} aria-label="تحديد ${r.name}"></td>`}${L.cols.map(c => h`<td class="${c.cls}">${c.cell(r)}</td>`)}</tr>`));
   $("#empty").hidden = rows.length > 0;
   $$("[data-sort]").forEach(b => b.closest("th").setAttribute("aria-sort", b.dataset.sort !== s.sort.key ? "none" : s.sort.dir > 0 ? "ascending" : "descending"));
-  const f = L.filters.find(f => f.key === L.tabs);
-  $$("[data-tab]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.tab === (s.f[f.key] || "")); $("span", b).textContent = b.dataset.tab ? all.filter(r => f.test(r, b.dataset.tab)).length : all.length; });
+  const f = L.filters.find(f => f.key === L.counts);
   if ($("#panel")) $("#panel").innerHTML = val(L.panel());
-  if ($("#summary")) $("#summary").innerHTML = val(L.summary());
   if ($("#foot")) $("#foot").innerHTML = val(h`<span>المعروض <b>${rows.length}</b> من <b>${all.length}</b></span>${f?.options.map(([v, t]) => h`<span>${t} <b>${all.filter(r => f.test(r, v)).length}</b></span>`)}${bulk && h`<span>المحدد <b>${s.picks.size}</b></span>`}`);
   if ($("#bulk")) { $("#bulk").disabled = !s.picks.size; $("[data-pickall]").checked = rows.length > 0 && rows.every(r => s.picks.has(r.id)); }
 }

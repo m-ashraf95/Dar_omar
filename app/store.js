@@ -8,7 +8,8 @@ const GRADES = ["ممتاز", "جيد جدًا", "جيد", "يحتاج إعاد�
 const REDO = GRADES[3];
 const GENDER = { m: "ذكر", f: "أنثى" };
 const GENDERS = { m: "ذكور", f: "إناث" };
-const STATUS = { pending: "بانتظار الموافقة", nocircle: "بدون حلقة", active: "ضمن حلقة", rejected: "طلب مرفوض" };
+const STATUS = { pending: "بانتظار الموافقة", nocircle: "بدون حلقة", active: "ضمن حلقة", stopped: "متوقف", rejected: "طلب مرفوض" };
+const BASIS = { month: "مبلغ شهري ثابت", session: "لكل حصة", student: "لكل طالب" };
 const ATT = { present: "حاضر", absent: "غائب", excused: "غائب بعذر" };
 const SURAHS = "الفاتحة,البقرة,آل عمران,النساء,المائدة,الأنعام,الأعراف,الأنفال,التوبة,يونس,هود,يوسف,الرعد,إبراهيم,الحجر,النحل,الإسراء,الكهف,مريم,طه,الأنبياء,الحج,المؤمنون,النور,الفرقان,الشعراء,النمل,القصص,العنكبوت,الروم,لقمان,السجدة,الأحزاب,سبأ,فاطر,يس,الصافات,ص,الزمر,غافر,فصلت,الشورى,الزخرف,الدخان,الجاثية,الأحقاف,محمد,الفتح,الحجرات,ق,الذاريات,الطور,النجم,القمر,الرحمن,الواقعة,الحديد,المجادلة,الحشر,الممتحنة,الصف,الجمعة,المنافقون,التغابن,الطلاق,التحريم,الملك,القلم,الحاقة,المعارج,نوح,الجن,المزمل,المدثر,القيامة,الإنسان,المرسلات,النبأ,النازعات,عبس,التكوير,الانفطار,المطففين,الانشقاق,البروج,الطارق,الأعلى,الغاشية,الفجر,البلد,الشمس,الليل,الضحى,الشرح,التين,العلق,القدر,البينة,الزلزلة,العاديات,القارعة,التكاثر,العصر,الهمزة,الفيل,قريش,الماعون,الكوثر,الكافرون,النصر,المسد,الإخلاص,الفلق,الناس".split(",");
 const AYAHS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
@@ -25,20 +26,23 @@ const PAY_MONTHS = ["2027-01", "2026-12", "2026-11", "2026-10"];
 
 /* ---- starting data, built from ../data.js ---- */
 function seed() {
-  const people = [["محمود السيد", "m", 4000], ["يوسف عبدالحميد", "m", 4500], ["هدى إبراهيم", "f", 5000], ["إيمان فتحي", "f", 3500], ["خالد عبدالسلام", "m", 3000]];
-  const teachers = people.map(([name, gender, salary], i) => ({ id: "t" + (i + 1), name, gender, salary, phone: "0100 000 01" + (i + 11), since: "2026-09-01" }));
+  const people = [["محمود السيد", "m"], ["يوسف عبدالحميد", "m"], ["هدى إبراهيم", "f"], ["إيمان فتحي", "f"], ["خالد عبدالسلام", "m"]];
+  const teachers = people.map(([name, gender], i) => ({ id: "t" + (i + 1), name, gender, phone: "0100 000 01" + (i + 11), since: "2026-09-01" }));
   const pm = (t, add = 0) => { const [hh, mm] = t.split(":"); return `${+hh + 12 + add}:${mm}`; };
   const circles = CIRCLES.map(c => ({
     id: c.id, name: c.name, teacher: teachers.find(t => t.name === c.teacher).id, gender: c.gender, min: c.min, max: c.max, days: c.days,
     from: pm(c.time), to: pm(c.time, 1), type: c.type, cap: c.cap, start: "2026-12-12", link: "https://meet.example.com/" + c.id,
     level: { zayd: "متوسط", hafsa: "متوسط", aisha: "متقدم" }[c.id] || "مبتدئ",
   }));
+  const price = { ubay: ["month", 2000], zayd: ["month", 2500], masud: ["session", 250], salama: ["month", 2200], hafsa: ["student", 600], aisha: ["session", 300], musa: ["student", 500] };
+  for (const c of circles) [c.basis, c.rate] = price[c.id];
   const students = STUDENTS.map(s => ({
     id: s.id, name: s.name, gender: s.gender, birth: `${2026 - s.age}-${String(s.id % 12 + 1).padStart(2, "0")}-15`, level: s.level, status: s.status,
     circles: [...s.circles, ...([10, 16, 22].includes(s.id) ? ["musa"] : [])], date: s.date, phone: s.phone,
     guardian: s.age < 18 ? s.guardian : "", fee: s.status === "active" ? s.fee : null, free: s.status === "active" && s.free, note: "",
+    log: [{ on: s.date, status: "pending" }, ...(s.status === "pending" ? [] : [{ on: s.date, status: s.status }])],
   }));
-  const db = { students, teachers, circles, sessions: [], fees: {}, salaries: {}, seq: 100 };
+  const db = { students, teachers, circles, sessions: [], fees: {}, costs: {}, payouts: [], seq: 100 };
 
   // Session history: every scheduled day is recorded, except two left for the teacher to record.
   const skip = ["zayd|2026-12-29", "masud|2026-12-31"], place = {};
@@ -60,7 +64,17 @@ function seed() {
   }
   for (const s of students) if (s.status === "active" && !s.free) for (const m of PAY_MONTHS)
     if (m >= s.date.slice(0, 7) && (m < THIS_MONTH ? !(s.id === 12 || (s.id === 20 && m === "2026-12")) : s.id % 5 === 0)) db.fees[`${s.id}|${m}`] = { amount: s.fee, on: m === THIS_MONTH ? TODAY : s.date > m + "-05" ? s.date : m + "-05" };
-  for (const t of teachers) for (const m of PAY_MONTHS.slice(1)) if (!(t.id === "t5" && m === "2026-12")) db.salaries[`${t.id}|${m}`] = { amount: t.salary, on: m + "-28" };
+  // Past months keep the teacher and price they had then. A null count is read from the recorded sessions.
+  for (const m of PAY_MONTHS.slice(1)) db.costs[m] = circles.map(c => {
+    let n = 0; for (let d = m + "-01"; d.startsWith(m); d = addDays(d, 1)) if (c.days.includes(day(d))) n++;
+    return { circle: c.id, teacher: c.teacher, basis: c.basis, rate: c.rate, count: c.basis === "month" ? 1 : c.basis === "student" ? students.filter(s => s.circles.includes(c.id)).length : m === "2026-12" ? null : n };
+  });
+  const pay = (teacher, month, amount, on) => db.payouts.push({ id: ++db.seq, teacher, month, amount, on });
+  for (const m of ["2026-11", "2026-10"]) for (const t of teachers) { const sum = db.costs[m].filter(x => x.teacher === t.id).reduce((n, x) => n + x.rate * x.count, 0); if (sum) pay(t.id, m, sum, m + "-28"); }
+  const sessionsIn = id => db.sessions.filter(x => x.circle === id).length;
+  pay("t1", "2026-12", 2000 + 250 * sessionsIn("masud"), "2026-12-30");
+  pay("t2", "2026-12", 3000, "2026-12-28");
+  pay("t3", "2026-12", 2200, "2026-12-27"); pay("t3", "2026-12", 300 * sessionsIn("aisha"), "2026-12-31");
   return db;
 }
 
@@ -72,7 +86,7 @@ function after(last, level) {
   return [level === "مبتدئ" ? Math.max(1, s - 1) : s % 114 + 1, 1];
 }
 
-const KEY = "dar-prototype-1";
+const KEY = "dar-prototype-2";
 let db;
 try { db = JSON.parse(sessionStorage.getItem(KEY)); } catch { db = null; }
 db ||= seed();
@@ -118,5 +132,20 @@ function feeState(s, m) {
   if (s.fee == null) return { key: "unset", text: "لم تُحدد الرسوم", amount: 0 };
   return m < THIS_MONTH ? { key: "late", text: "متأخر", amount: s.fee } : { key: "due", text: "مستحق", amount: s.fee };
 }
-const feeMonths = s => s.status === "active" ? PAY_MONTHS.filter(m => m >= s.date.slice(0, 7)) : [];
-const salaryState = (t, m) => { const p = db.salaries[`${t.id}|${m}`]; return p ? { key: "paid", text: "تم الصرف", amount: p.amount } : { key: m < THIS_MONTH ? "late" : "due", text: m < THIS_MONTH ? "متأخر" : "لم يُصرف", amount: t.salary }; };
+// Someone who stopped or left every circle gets no new fees, but old payments and debts stay.
+const feeMonths = s => ["pending", "rejected"].includes(s.status) ? [] : PAY_MONTHS.filter(m => m >= s.date.slice(0, 7) && (s.status === "active" || db.fees[`${s.id}|${m}`] || (!s.free && s.fee != null && m < (s.status === "stopped" ? s.log.at(-1).on.slice(0, 7) : THIS_MONTH))));
+function setStatus(s, status, reason = "") { s.status = status; if (status !== "active") s.circles = []; s.log.push({ on: TODAY, status, reason }); }
+const canDelete = s => !historyOf(s).length && !Object.keys(db.fees).some(k => k.startsWith(s.id + "|"));
+
+/* ---- what each circle costs, and what each teacher is owed ---- */
+function costsIn(m) {
+  const rows = m === THIS_MONTH ? db.circles.map(c => ({ circle: c.id, teacher: c.teacher, basis: c.basis, rate: c.rate, count: c.basis === "month" ? 1 : c.basis === "student" ? members(c).length : null })) : db.costs[m] || [];
+  return rows.map(r => { const count = r.count ?? db.sessions.filter(x => x.circle === r.circle && x.date.startsWith(m)).length; return { ...r, count, amount: count * r.rate }; });
+}
+const costText = r => r.basis === "month" ? BASIS.month : `${r.basis === "session" ? "عدد الحصص" : "عدد الطلاب"}: ${r.count} × ${r.rate}`;
+function owed(t, m) {
+  const rows = costsIn(m).filter(r => r.teacher === t.id), payments = db.payouts.filter(p => p.teacher === t.id && p.month === m).sort((a, b) => a.on.localeCompare(b.on));
+  const total = rows.reduce((n, r) => n + r.amount, 0), paid = payments.reduce((n, p) => n + p.amount, 0), left = Math.max(0, total - paid);
+  const key = !total && !paid ? "none" : !left ? "paid" : paid ? "part" : m < THIS_MONTH ? "late" : "due";
+  return { rows, payments, total, paid, left, over: Math.max(0, paid - total), key, text: { none: "لا توجد مستحقات", paid: "مدفوع", part: "مدفوع جزئيًا", late: "متأخر", due: "لم يُدفع" }[key], last: payments.at(-1)?.on || "" };
+}
