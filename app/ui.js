@@ -171,14 +171,14 @@ const surahMap = (m, title) => { const by = new Map(m.map(x => [x.n, x])), full 
       return h`<button type="button" class="${!x ? "" : x.done === x.total ? "full" : "part"}" data-act="surah" data-id="${i + 1}" title="${text}" aria-label="${text}" aria-pressed="false">${i + 1}</button>`; })}</div>
     <p class="surah-now" role="status">${going.length ? going.map(part).join("، ") : "اضغط على رقم السورة لعرض اسمها"}</p>`; };
 acts.surah = n => { $$(".surah-map button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === n)); $(".surah-now").textContent = $(`.surah-map [data-id="${n}"]`).title; };
-// Every session of the student with its attendance. The counts are buttons that show one kind only.
+// Buttons above the student's session history: each shows one kind of attendance and how many sessions it has.
 let attShown = "all";
-const attendanceList = log => { const of = k => k === "all" ? log : log.filter(r => r.att === k);
-  return h`<h3>الحضور</h3>${log.length ? h`<div class="att-pick" role="group" aria-label="عرض الحصص حسب الحضور">${[["all", "الكل"], ...Object.entries(ATT)].map(([k, t]) => h`<button type="button" data-act="att" data-id="${k}" aria-pressed="${String(k === attShown)}">${t} <b>${of(k).length}</b></button>`)}</div>
-    ${paged("att-" + attShown, of(attShown), PAGE_CIRCLE, rows => rowsOrNote(rows, r => h`<div><strong>${day(r.date)} ${longDate(r.date)}</strong><small>${circleBy(r.circle)?.name}</small></div>${st(r.att === "present" ? "paid" : r.att === "absent" ? "late" : "due", ATT[r.att])}`, "لا توجد حصص."))}` : h`<p class="note">لا توجد حصص مسجلة بعد.</p>`}`; };
-acts.att = k => { attShown = k; openPage["att-" + k] = 1; render(); $(`.att-pick [data-id="${k}"]`)?.focus({ preventScroll: true }); };
-function progress(s, cid, records) {
+const attOf = (log, k) => k === "all" ? log : log.filter(r => r.att === k);
+const attPick = log => h`<div class="att-pick" role="group" aria-label="عرض الحصص حسب الحضور">${[["all", "الكل"], ...Object.entries(ATT)].map(([k, t]) => h`<button type="button" data-act="att" data-id="${k}" aria-pressed="${String(k === attShown)}">${t} <b>${attOf(log, k).length}</b></button>`)}</div>`;
+acts.att = k => { attShown = k; openPage[`log-${me.student}-`] = 1; render(); $(`.att-pick [data-id="${k}"]`)?.focus({ preventScroll: true }); };
+// With "pick", the history gets the attendance buttons, so the summary leaves attendance out.
+function progress(s, cid, pick) {
   const a = attendance(s, cid), m = memorized(s), log = historyOf(s, cid);
-  return { summary: h`<section class="s-sum"><h2>الحفظ والحضور</h2>${records ? attendanceList(log) : h`<dl class="pair"><div><dt>الحضور</dt><dd>${a.all ? `${a.came} من ${a.all}` : "لا توجد حصص"}</dd></div></dl>`}${surahMap(m, cid ? "السور في كل الحلقات" : "السور")}</section>`,
-    log: () => h`<section class="s-log"><h2>${cid ? "السجل الكامل في هذه الحلقة" : "سجل الحصص"}</h2>${log.length ? paged(`log-${s.id}-${cid || ""}`, log, PAGE_SESSIONS, rows => grid(["التاريخ", ...(cid ? [] : ["الحلقة"]), "الحضور", "المطلوب", "ما حفظه", "المراجعة", "التقييم"], rows.map(r => [h`<span class="date">${longDate(r.date)}</span>`, ...(cid ? [] : [circleBy(r.circle)?.name]), r.att === "present" ? ATT.present : st("nocircle", ATT[r.att]), portion(r.due), gotOf(r), wrapped(review(r.rev)), gradeOf(r.grade, r.note)]))) : h`<p class="note">لا توجد حصص مسجلة بعد.</p>`}</section>` };
+  return { summary: h`<section class="s-sum"><h2>${pick ? "الحفظ" : "الحفظ والحضور"}</h2>${!pick && h`<dl class="pair"><div><dt>الحضور</dt><dd>${a.all ? `${a.came} من ${a.all}` : "لا توجد حصص"}</dd></div></dl>`}${surahMap(m, cid ? "السور في كل الحلقات" : "السور")}</section>`,
+    log: () => h`<section class="s-log"><h2>${cid ? "السجل الكامل في هذه الحلقة" : "سجل الحصص"}</h2>${pick && log.length > 0 && attPick(log)}${log.length ? paged(`log-${s.id}-${cid || ""}`, pick ? attOf(log, attShown) : log, PAGE_SESSIONS, rows => !rows.length ? h`<p class="note">لا توجد حصص.</p>` : grid(["التاريخ", ...(cid ? [] : ["الحلقة"]), "الحضور", "المطلوب", "ما حفظه", "المراجعة", "التقييم"], rows.map(r => [h`<span class="date">${longDate(r.date)}</span>`, ...(cid ? [] : [circleBy(r.circle)?.name]), r.att === "present" ? ATT.present : st("nocircle", ATT[r.att]), portion(r.due), gotOf(r), wrapped(review(r.rev)), gradeOf(r.grade, r.note)]))) : h`<p class="note">لا توجد حصص مسجلة بعد.</p>`}</section>` };
 }
