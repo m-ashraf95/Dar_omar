@@ -24,7 +24,8 @@ td .btn{padding-block:3px}
 .warn:empty{display:none}
 section>p+.acts,section>dl+.acts{margin-top:14px}
 .brand-name{display:block}
-.user{display:flex;justify-content:space-between;gap:8px;margin-top:32px;font-size:13px}.user a{color:inherit}
+.user{display:flex;align-items:center;gap:10px;color:var(--muted)}:is(.acts,.btn)+.user{padding-right:14px;margin-right:6px;border-right:1px solid #cfc7b6}.user a{color:var(--ink)}.user a:hover{color:var(--teal)}
+header>.acts{margin-right:auto}
 .reqs{list-style:none;padding:0}.reqs>li{display:grid;grid-template-columns:minmax(190px,1fr) minmax(240px,1.3fr) auto;gap:24px;align-items:start;padding:16px 0;border-bottom:1px solid var(--soft)}
 .reqs select{width:100%;margin-top:4px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
 .reqs .label{color:var(--muted);font-size:13px}
@@ -41,23 +42,22 @@ summary{cursor:pointer;color:var(--muted)}summary:hover{color:var(--ink)}details
 .btn.danger{color:#a02f2f;border-color:#cf9d9d}
 /* recording a session */
 .rec{align-items:flex-start}
-.rec .last{flex:1}.att{gap:16px}.att label{font-size:inherit}
-.work-fields{display:flex;flex-wrap:wrap;gap:10px 22px;flex-basis:100%}.work-fields .field{flex:0 1 auto}
+.att{gap:16px}.att label{font-size:inherit}
+.work-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px 32px;flex-basis:100%}.step{display:flex;flex-direction:column;align-items:flex-start;gap:10px}.step .field{flex:none}.step h3{margin:0;font-size:1em;font-weight:600;color:var(--teal)}.req{margin:0;line-height:1.8}.did{gap:6px 18px}.rev>span{width:22px}
 .inline{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.inline label{display:flex;align-items:center;gap:6px;font-weight:400!important;color:inherit!important}
 .rec .inline select,.rec .inline input{width:auto}.rec .inline input{width:64px!important}.rec .inline select{width:118px!important}
 .rec .err{flex-basis:100%}
-/* login, registration, map */
+/* start page, login, registration */
 .gate{max-width:640px;margin:0 auto;padding:48px 24px 80px}.gate.wide{max-width:1120px}
 .gate-brand{text-align:center}.gate-brand .logo{margin:0 auto 10px}
 .gate .acts{margin-top:10px}.alt{margin-top:22px;color:var(--muted)}
 #login{display:grid;gap:16px;max-width:360px}#login .field{display:block}
-.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:28px}
-.map a{color:inherit;text-decoration:none}.map a:hover{color:var(--teal);text-decoration:underline}
+.browse{list-style:none;padding:0;max-width:560px}.browse a{display:block;padding:16px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.browse strong{display:block;font:600 26px/1.3 var(--display)}.browse span{color:var(--muted)}.browse a:hover strong,.browse a:focus-visible strong{color:var(--teal);text-decoration:underline;text-underline-offset:5px}
 
 /* ---- layout on top of mix.css (:root keeps these rules stronger than it) ---- */
 :root #switch{height:32px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}
 :root aside{display:flex;flex-direction:column}
-:root .user{margin-top:auto;padding:16px 22px 0;color:#d3e4e8}
 :root .cols.one{grid-template-columns:minmax(0,880px)}
 :root main section:not(#panel,.side section):has(>.plain)>.plain,:root .body .pair,:root .next,:root .reqs{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 16px}
 :root .next{padding:16px}:root .body :is(.plain,.pair)>:last-child,:root .reqs>li:last-child{border-bottom:0}
@@ -85,3 +85,4 @@ summary{cursor:pointer;color:var(--muted)}summary:hover{color:var(--ink)}details
   .plain>li,.next{flex-wrap:wrap}.gate{padding-top:24px}
   .scroll table{min-width:620px}
 }
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}.pager .btn{min-width:34px;padding:3px 10px}.pager [aria-current]{background:var(--teal);border-color:var(--teal);color:#fff}#foot .pager{margin:0;margin-inline-start:auto}

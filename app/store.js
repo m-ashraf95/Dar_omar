@@ -53,15 +53,24 @@ function seed() {
       const p = place[s.id] ??= { n: 0, last: null }, k = ++p.n;
       const roll = (s.id * 7 + k * 3) % 11;
       if (roll === 0) { rows[s.id] = { att: k % 2 ? "absent" : "excused", note: "" }; continue; }
-      const back = p.last ? [s.level === "مبتدئ" ? 114 : p.last[0], p.last[0]] : null;
+      const back = !p.last ? null : s.level === "مبتدئ" ? [114, p.last[0], 1, AYAHS[p.last[0] - 1]] : [p.last[0], p.last[0], 1, p.last[2]];
       const row = rows[s.id] = { att: "present", grade: (s.id * 3 + k) % 17 === 0 ? REDO : GRADES[[0, 0, 1, 2, 0][(s.id + k) % 5]], rev: back, note: "" };
-      if (c.type === "مراجعة") { row.rev = back || [114, 110]; continue; }
-      const [surah, from] = after(p.last, s.level);
-      row.new = [surah, from, s.level === "مبتدئ" ? AYAHS[surah - 1] : Math.min(from + (s.level === "متوسط" ? 9 : 4), AYAHS[surah - 1])];
+      if (c.type === "مراجعة") { row.rev = back || [114, 110, 1, AYAHS[109]]; continue; }
+      row.due = row.new = portionAfter(p.last, s.level); row.done = "full";
+      const [surah, from, to] = row.due;
+      if (row.grade !== REDO && s.level !== "مبتدئ" && to - from > 3 && (s.id + k) % 4 === 2) { row.new = [surah, from, from + 2]; row.done = "part"; }
       if (row.grade !== REDO) p.last = row.new;
     }
     db.sessions.push({ circle: c.id, date: d, rows });
   }
+  // What was required in one session is what the teacher set at the end of the one before it.
+  for (const c of circles) for (const s of students) {
+    const rows = db.sessions.filter(x => x.circle === c.id && x.rows[s.id]?.att === "present").map(x => x.rows[s.id]);
+    rows.forEach((r, i) => { const n = rows[i + 1]; r.next = n ? n.due : c.type === "مراجعة" ? undefined : nextPortion(r, s.level); r.nextRev = n ? n.rev : r.rev; });
+  }
+  // New memorization is optional in a revision circle: two of its students were given some last time, the others only revise.
+  const lastRevision = db.sessions.filter(x => x.circle === "musa").at(-1).rows;
+  lastRevision[8].next = [107, 1, 7]; lastRevision[16].next = [80, 1, 10];
   for (const s of students) if (s.status === "active" && !s.free) for (const m of PAY_MONTHS)
     if (m >= s.date.slice(0, 7) && (m < THIS_MONTH ? !(s.id === 12 || (s.id === 20 && m === "2026-12")) : s.id % 5 === 0)) db.fees[`${s.id}|${m}`] = { amount: s.fee, on: m === THIS_MONTH ? TODAY : s.date > m + "-05" ? s.date : m + "-05" };
   // Past months keep the teacher and price they had then. A null count is read from the recorded sessions.
@@ -86,7 +95,15 @@ function after(last, level) {
   return [level === "مبتدئ" ? Math.max(1, s - 1) : s % 114 + 1, 1];
 }
 
-const KEY = "dar-prototype-2";
+const portionAfter = (last, level) => { const [s, from] = after(last, level), all = AYAHS[s - 1]; return [s, from, level === "مبتدئ" ? all : Math.min(from + (level === "متوسط" ? 9 : 4), all)]; };
+// Suggestion for the next session: repeat, finish the rest, or move on.
+function nextPortion({ due, new: got, grade }, level) {
+  if (due && (!got || grade === REDO)) return due;
+  if (due && got[2] < due[2]) return [due[0], got[2] + 1, due[2]];
+  return portionAfter(got, level);
+}
+
+const KEY = "dar-prototype-5";
 let db;
 try { db = JSON.parse(sessionStorage.getItem(KEY)); } catch { db = null; }
 db ||= seed();
@@ -111,20 +128,31 @@ function unrecorded(c) {
   if (members(c).length) for (let d = TODAY; d >= c.start; d = addDays(d, -1)) if (c.days.includes(day(d)) && !sessionOf(c.id, d)) out.push(d);
   return out;
 }
-const historyOf = s => db.sessions.filter(x => x.rows[s.id]).map(x => ({ ...x.rows[s.id], date: x.date, circle: x.circle })).sort((a, b) => b.date.localeCompare(a.date));
-const lastNew = s => historyOf(s).find(r => r.new && r.grade !== REDO)?.new;
-function memorized(s) {
+// Give a circle id to count that circle only.
+const historyOf = (s, cid) => db.sessions.filter(x => x.rows[s.id] && (!cid || x.circle === cid)).map(x => ({ ...x.rows[s.id], date: x.date, circle: x.circle })).sort((a, b) => b.date.localeCompare(a.date));
+const lastNew = (s, cid) => historyOf(s, cid).find(r => r.new && r.grade !== REDO)?.new;
+function memorized(s, cid) {
   const map = new Map();
-  for (const r of historyOf(s)) if (r.new && r.grade !== REDO) {
+  for (const r of historyOf(s, cid)) if (r.new && r.grade !== REDO) {
     const set = map.get(r.new[0]) || new Set();
     for (let a = r.new[1]; a <= r.new[2]; a++) set.add(a);
     map.set(r.new[0], set);
   }
   return [...map].map(([n, set]) => ({ n, name: SURAHS[n - 1], done: set.size, total: AYAHS[n - 1] }));
 }
-const attendance = s => { const all = historyOf(s); return { came: all.filter(r => r.att === "present").length, all: all.length }; };
+const attendance = (s, cid) => { const all = historyOf(s, cid); return { came: all.filter(r => r.att === "present").length, all: all.length }; };
+// What the teacher set for this student in the last session they attended in this circle before the date.
+function dueOf(cid, s, date) {
+  const r = historyOf(s, cid).find(r => r.date < date && r.att === "present");
+  return { due: r?.next, rev: r?.nextRev };
+}
 const portion = p => p ? `${SURAHS[p[0] - 1]} ${p[1]}–${p[2]}` : "";
-const review = r => !r ? "" : r[0] === r[1] ? SURAHS[r[0] - 1] : `من ${SURAHS[r[0] - 1]} إلى ${SURAHS[r[1] - 1]}`;
+// A revision is [first surah, last surah, first ayah, last ayah]. Ayah numbers are left out when whole surahs are meant.
+function review(r) {
+  if (!r) return "";
+  const [s, e, a, b] = r, whole = a === 1 && b === AYAHS[e - 1], from = SURAHS[s - 1], to = SURAHS[e - 1];
+  return s === e ? whole ? from : `${from} ${a}–${b}` : whole ? `من ${from} إلى ${to}` : `من ${from} ${a} إلى ${to} ${b}`;
+}
 function feeState(s, m) {
   const p = db.fees[`${s.id}|${m}`];
   if (p) return { key: "paid", text: "مدفوع", amount: p.amount };

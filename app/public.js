@@ -1,13 +1,9 @@
-// Screens without a menu: map of all screens, login, registration.
-const SCREENS = { 1: "التسجيل والطلاب والمعلمون والحلقات", 2: "رسوم الطلاب ومستحقات المعلمين", 3: "دخول المعلم والمتابعة اليومية", 4: "دخول الطالب وتقدمه" };
+// Screens without a menu: start page, login, registration.
 const gate = (title, sub, body, cls = "") => h`<div class="gate ${cls}"><div class="gate-brand"><span class="logo" role="img" aria-label="شعار الدار"></span><p>دار عمر بن عبدالعزيز</p>${trail}</div><div class="gate-body"><header><div><h1>${title}</h1>${sub && h`<p class="sub">${sub}</p>`}</div></header>${body}</div></div>`;
 const trail = new Raw(`<svg class="trail" width="176" height="12" aria-hidden="true">${Array.from({ length: 11 }, (_, i) => `<circle cx="${168 - i * 15}" cy="6" r="${(4.2 - i * 0.32).toFixed(2)}"/>`).join("")}</svg>`);
 
-function sampleLink(r) {
-  return r.path.replace("record/:id/:date", "record/musa/" + TODAY).replace("/student/:id", "/student/8").replace("/teacher/:id", "/teacher/t2").replace("/circle/:id", r.role === "teacher" ? "/circle/musa" : "/circle/ubay");
-}
-route("#/map", "", "", () => ({ title: "كل الشاشات", html: gate("كل الشاشات", "اختر أي شاشة لفتحها.",
-  h`<div class="map">${Object.entries(SCREENS).map(([v, name]) => h`<section><h2>الإصدار ${v}</h2><p class="note">${name}</p><ul class="plain">${routes.filter(r => r.v == v && r.name).map(r => h`<li><a href="${sampleLink(r)}">${r.name}</a></li>`)}</ul></section>`)}</div>`, "wide") }));
+const BROWSE = [["#/home", "إدارة", "الطلبات والطلاب والمعلمون والحلقات والمدفوعات"], ["#/t/home", "معلم", "حلقاته وتسجيل الحصص ومتابعة طلابه"], ["#/s/home", "طالب", "حلقاته وتقدمه ورسومه"], ["#/register", "طالب جديد", "نموذج التسجيل في الدار"]];
+route("#/map", "", "", () => ({ title: "تصفح النموذج", html: gate("تصفح كـ", "", h`<ul class="browse">${BROWSE.map(([to, name, what]) => h`<li><a href="${to}"><strong>${name}</strong><span>${what}</span></a></li>`)}</ul>`) }));
 
 route("#/login", 1, "", () => ({ title: "تسجيل الدخول", html: gate("تسجيل الدخول", "", h`<form class="form" id="login">
   <div class="field"><label for="u">رقم الهاتف</label><input id="u" value="0100 000 0000" readonly dir="ltr"></div>

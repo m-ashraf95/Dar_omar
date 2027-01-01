@@ -52,11 +52,11 @@ route("#/home", 1, "admin", () => {
 /* ---- registration requests ---- */
 route("#/requests", 1, "admin", () => {
   const wait = byStatus("pending").sort((a, b) => a.date.localeCompare(b.date)), no = byStatus("rejected");
-  return { title: "طلبات التسجيل", html: page({ title: "طلبات التسجيل", sub: "الأقدم أولًا. يمكنك اختيار الحلقة عند القبول أو لاحقًا.", body: h`<div class="body"><section>${wait.length ? h`<ul class="reqs">${wait.map(s => h`<li>
+  return { title: "طلبات التسجيل", html: page({ title: "طلبات التسجيل", sub: "الأقدم أولًا. يمكنك اختيار الحلقة عند القبول أو لاحقًا.", body: h`<div class="body"><section>${wait.length ? paged("requests", wait, PAGE_ROWS, rows => h`<ul class="reqs">${rows.map(s => h`<li>
       <div><a href="#/student/${s.id}"><strong>${s.name}</strong></a><small>${person(s)}</small><small>${longDate(s.date)}، ${ltr(s.phone)}</small>${s.guardian && h`<small>ولي الأمر: ${s.guardian}</small>`}${s.note && h`<small>${s.note}</small>`}</div>
       <div><label class="label" for="j${s.id}">الحلقة</label><select id="j${s.id}" data-join="${s.id}"><option value="">تحديد الحلقة لاحقًا</option>${circleOptions(s)}</select><p class="warn" id="w${s.id}" role="status"></p></div>
-      <div class="acts">${decide(s)}</div></li>`)}</ul>` : h`<p class="note">لا توجد طلبات جديدة.</p>`}</section>
-    ${no.length > 0 && h`<section><h2>طلبات مرفوضة</h2><ul class="plain">${no.map(s => h`<li>${line("#/student/" + s.id, s.name, person(s), btn("reopen", s.id, "إعادة النظر"))}</li>`)}</ul></section>`}</div>` }) };
+      <div class="acts">${decide(s)}</div></li>`)}</ul>`) : h`<p class="note">لا توجد طلبات جديدة.</p>`}</section>
+    ${no.length > 0 && h`<section><h2>طلبات مرفوضة</h2>${paged("rejected", no, PAGE_ROWS, rows => h`<ul class="plain">${rows.map(s => h`<li>${line("#/student/" + s.id, s.name, person(s), btn("reopen", s.id, "إعادة النظر"))}</li>`)}</ul>`)}</section>`}</div>` }) };
 }, "طلبات التسجيل");
 
 /* ---- students ---- */
@@ -92,7 +92,7 @@ route("#/student/:id", 1, "admin", id => {
     actions: s.status === "pending" ? decide(s) : s.status === "rejected" ? btn("reopen", s.id, "إعادة النظر") : s.status === "stopped" ? btn("resume", s.id, "إعادة الطالب", "primary") : h`<a class="btn" href="#/student/${s.id}/edit">تعديل البيانات</a>`,
     body: h`<section class="s-circles"><h2>الحلقات</h2>${s.circles.length ? grid(["الحلقة", "المعلم", "الموعد", "النوع", ""], s.circles.map(circleBy).map(c => [h`<a href="#/circle/${c.id}"><strong>${c.name}</strong></a>`, teacherBy(c.teacher).name, h`${c.days.join("، ")}<small>الساعة ${clock(c.from)}</small>`, c.type, h`<button type="button" class="link" data-act="leave" data-id="${s.id}|${c.id}" aria-label="إزالة من ${c.name}">إزالة</button>`]))
         : h`<p class="note">${s.status === "pending" ? "يمكن الإضافة إلى حلقة بعد قبول الطلب." : s.status === "stopped" ? "الطالب متوقف، لذلك خرج من حلقاته." : s.status === "rejected" ? "تم رفض هذا الطلب." : "لم تتم الإضافة إلى أي حلقة بعد."}</p>`}
-      ${!closed && choices.length > 0 && h`<form class="join" data-student="${s.id}"><label for="pick">إضافة إلى حلقة</label><select id="pick" data-join="${s.id}" required><option value="">اختر الحلقة</option>${choices}</select><button class="btn">إضافة</button><p class="warn" id="w${s.id}" role="status"></p></form>`}</section>${p.log(8)}
+      ${!closed && choices.length > 0 && h`<form class="join" data-student="${s.id}"><label for="pick">إضافة إلى حلقة</label><select id="pick" data-join="${s.id}" required><option value="">اختر الحلقة</option>${choices}</select><button class="btn">إضافة</button><p class="warn" id="w${s.id}" role="status"></p></form>`}</section>${nextWork(s)}${p.log()}
       <section class="s-log"><h2>سجل الحالة</h2><ul class="plain">${[...s.log].reverse().map(x => h`<li><div><strong>${STATUS[x.status]}</strong>${x.reason && h`<small>${x.reason}</small>`}</div><span class="muted">${longDate(x.on)}</span></li>`)}</ul></section>
       ${(!closed || canDelete(s)) && h`<section class="s-end"><details><summary>${closed ? "حذف الطالب" : "إيقاف الطالب أو حذفه"}</summary>
         ${!closed && h`<p class="note">عند الإيقاف يخرج الطالب من حلقاته ولا تُحسب عليه رسوم جديدة. تبقى حصصه ومدفوعاته محفوظة، ويمكن إعادته لاحقًا.</p><div class="join"><label for="why">السبب (اختياري)</label><input id="why" maxlength="120" autocomplete="off">${btn("stop", s.id, "إيقاف الطالب")}</div>`}
@@ -121,16 +121,19 @@ route("#/teachers", 1, "admin", () => ({ title: "المعلمون", kind: "list"
     { key: "count", label: "عدد الطلاب", sort: t => studentsOf(t).length, cell: t => studentsOf(t).length }, { key: "phone", label: "الهاتف", cell: t => ltr(t.phone), cls: "muted" }, { key: "cost", label: "تكلفة " + monthName(PAY_MONTHS[1]), sort: t => owed(t, PAY_MONTHS[1]).total, cell: t => owed(t, PAY_MONTHS[1]).total }, { key: "left", label: "المتبقي له", sort: t => debt(t), cell: t => debt(t) ? st("late", debt(t)) : h`<span class="muted">0</span>` }] }) }), "قائمة المعلمين");
 const debt = t => PAY_MONTHS.reduce((n, m) => n + owed(t, m).left, 0);
 const studentsOf = t => db.students.filter(s => s.circles.some(c => circleBy(c).teacher === t.id));
-const circleGrid = (list, base) => grid(["الحلقة", "الموعد", "الطلاب", "الفئة"], list.map(c => [h`<a href="${base}${c.id}"><strong>${c.name}</strong></a>`, h`${c.days.join("، ")}<small>الساعة ${clock(c.from)}</small>`, `${members(c).length} من ${c.cap}`, `${GENDERS[c.gender]}، من ${c.min} إلى ${c.max} سنة`]));
+const circleGrid = (list, base, open) => grid(["الحلقة", "الموعد", "الطلاب", "الفئة", ...(open ? [""] : [])], list.map(c => [h`<a href="${base}${c.id}"><strong>${c.name}</strong></a>`, h`${c.days.join("، ")}<small>الساعة ${clock(c.from)}</small>`, `${members(c).length} من ${c.cap}`, `${GENDERS[c.gender]}، من ${c.min} إلى ${c.max} سنة`, ...(open ? [h`<a class="btn" href="${base}${c.id}">${open}</a>`] : [])]));
+// Also used on the teacher's own money page.
+const costTable = (o, m, to) => h`${o.rows.length ? h`<div class="scroll"><table><thead><tr><th scope="col">الحلقة</th><th scope="col">طريقة الحساب</th><th scope="col">التكلفة</th></tr></thead><tbody>${o.rows.map(r => h`<tr><td><a href="${to}${r.circle}"><strong>${circleBy(r.circle)?.name}</strong></a></td><td>${costText(r)}</td><td>${r.amount}</td></tr>`)}</tbody>
+        <tfoot><tr><th scope="row" colspan="2">الإجمالي${m === THIS_MONTH && " حتى الآن"}</th><td>${o.total}</td></tr><tr><th scope="row" colspan="2">المدفوع</th><td>${o.paid}</td></tr><tr class="left"><th scope="row" colspan="2">المتبقي</th><td>${o.left ? st("late", o.left) : 0}</td></tr></tfoot></table></div>` : h`<p class="note">لا توجد مستحقات في ${monthName(m)}.</p>`}
+        ${o.over > 0 && h`<p class="warn">المدفوع أكثر من المستحق بمقدار ${o.over}.</p>`}`;
+const monthBox = (o, m) => h`<section><h2>${monthName(m)}</h2><p class="amount">${o.key === "none" ? "0" : o.total}</p><p>${st(o.key === "part" ? "due" : o.key, o.text)}</p></section>`;
 route("#/teacher/:id", 1, "admin", id => {
   const t = teacherBy(id); if (!t) return missing("#/teachers"); const m = month.salaries, o = owed(t, m), list = circlesOf(t), gaps = list.flatMap(c => unrecorded(c).filter(d => d < TODAY).map(d => ({ c, d })));
   return { title: t.name, html: page({ crumb: ["#/teachers", "المعلمون"], title: t.name, sub: `${GENDER[t.gender]}، ${ltrText(t.phone)}`, actions: h`<a class="btn" href="#/teacher/${t.id}/edit">تعديل البيانات</a>`,
-    body: h`<section class="money"><div class="bar-head"><h2>التكلفة والمدفوعات</h2>${monthPick("salaries")}</div>${o.rows.length ? h`<div class="scroll"><table><thead><tr><th scope="col">الحلقة</th><th scope="col">طريقة الحساب</th><th scope="col">التكلفة</th></tr></thead><tbody>${o.rows.map(r => h`<tr><td><a href="#/circle/${r.circle}"><strong>${circleBy(r.circle)?.name}</strong></a></td><td>${costText(r)}</td><td>${r.amount}</td></tr>`)}</tbody>
-        <tfoot><tr><th scope="row" colspan="2">الإجمالي${m === THIS_MONTH && " حتى الآن"}</th><td>${o.total}</td></tr><tr><th scope="row" colspan="2">المدفوع</th><td>${o.paid}</td></tr><tr class="left"><th scope="row" colspan="2">المتبقي</th><td>${o.left ? st("late", o.left) : 0}</td></tr></tfoot></table></div>` : h`<p class="note">لا توجد تكلفة لهذا المعلم في ${monthName(m)}.</p>`}
-        ${o.over > 0 && h`<p class="warn">المدفوع أكثر من المستحق بمقدار ${o.over}.</p>`}</section>
+    body: h`<section class="money"><div class="bar-head"><h2>التكلفة والمدفوعات</h2>${monthPick("salaries")}</div>${costTable(o, m, "#/circle/")}</section>
       <section><h2>الحلقات</h2>${list.length ? circleGrid(list, "#/circle/") : h`<p class="note">لا توجد حلقات لهذا المعلم بعد.</p>`}</section>
       ${gaps.length > 0 && h`<section><h2>حصص لم تُسجل</h2>${rowsOrNote(gaps, ({ c, d }) => line("#/circle/" + c.id, c.name, longDate(d)), "")}</section>`}`,
-    side: h`<section><h2>${monthName(m)}</h2><p class="amount">${o.key === "none" ? "0" : o.total}</p><p>${st(o.key === "part" ? "due" : o.key, o.text)}</p></section>
+    side: h`${monthBox(o, m)}
       <section><h2>الدفعات</h2>${rowsOrNote(o.payments, p => h`<div><strong>${p.amount}</strong><small>${longDate(p.on)}</small></div><button type="button" class="link" data-act="unpayout" data-id="${p.id}" aria-label="حذف دفعة ${p.amount}">حذف</button>`, "لم تُسجل دفعات لهذا الشهر.")}
       ${o.left > 0 && h`<form class="payform" data-teacher="${t.id}" novalidate><div class="field"><label for="pa">مبلغ الدفعة</label><input id="pa" type="number" min="1" max="${o.left}" value="${o.left}" inputmode="numeric"></div><div class="field"><label for="po">تاريخ الدفع</label><input id="po" type="date" max="${TODAY}" value="${TODAY}"></div><p class="err" id="pe" role="alert"></p><button class="btn primary">تسجيل الدفعة</button></form>`}</section>` }) };
 }, "صفحة المعلم");
@@ -152,15 +155,15 @@ route("#/circles", 1, "admin", () => ({ title: "الحلقات", kind: "list", h
     { key: "when", label: "الموعد", cell: c => h`${c.days.join("، ")}، ${clock(c.from)}` },
     { key: "seats", label: "الطلاب", sort: c => members(c).length / c.cap, cell: c => places(c) < 1 ? st("late", `${members(c).length} من ${c.cap}، مكتملة`) : `${members(c).length} من ${c.cap}` },
     { key: "cost", label: "التكلفة", sort: c => c.rate, cell: c => h`${c.rate}<small>${c.basis === "month" ? "شهريًا" : BASIS[c.basis]}</small>` }] }) }), "قائمة الحلقات");
-const sessionGrid = (c, edit) => { const list = db.sessions.filter(x => x.circle === c.id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
-  return list.length ? grid(["التاريخ", "الحضور", "تقييم ممتاز", ...(edit ? [""] : [])], list.map(x => { const r = Object.values(x.rows); return [h`${day(x.date)} ${longDate(x.date)}`, `${r.filter(y => y.att === "present").length} من ${r.length}`, r.filter(y => y.grade === GRADES[0]).length, ...(edit ? [h`<a href="#/t/record/${c.id}/${x.date}">فتح</a>`] : [])]; })) : h`<p class="note">لا توجد حصص مسجلة بعد.</p>`; };
+const sessionGrid = (c, to) => { const list = db.sessions.filter(x => x.circle === c.id).sort((a, b) => b.date.localeCompare(a.date));
+  return list.length ? paged("sessions-" + c.id, list, PAGE_SESSIONS, rows => grid(["التاريخ", "الحضور", "تقييم ممتاز", ""], rows.map(x => { const r = Object.values(x.rows); return [h`${day(x.date)} ${longDate(x.date)}`, `${r.filter(y => y.att === "present").length} من ${r.length}`, r.filter(y => y.grade === GRADES[0]).length, h`<a href="${to}${c.id}/${x.date}">فتح</a>`]; }))) : h`<p class="note">لا توجد حصص مسجلة بعد.</p>`; };
 const circleInfo = c => h`<section><h2>بيانات الحلقة</h2><dl class="pair"><div><dt>الأيام</dt><dd>${c.days.join("، ")}</dd></div><div><dt>الوقت</dt><dd>${clock(c.from)} إلى ${clock(c.to)}</dd></div><div><dt>النوع</dt><dd>${c.type}</dd></div><div><dt>المستوى</dt><dd>${c.level}</dd></div><div><dt>الفئة</dt><dd>${GENDERS[c.gender]}، ${c.min} إلى ${c.max} سنة</dd></div><div><dt>الأماكن المتاحة</dt><dd>${Math.max(0, places(c))} من ${c.cap}</dd></div></dl><p class="acts"><button type="button" class="btn" data-act="link">فتح رابط الحصة</button></p></section>`;
 const costBox = c => h`<section><h2>تكلفة الحلقة</h2><dl class="pair"><div><dt>طريقة الحساب</dt><dd>${BASIS[c.basis]}</dd></div><div><dt>${c.basis === "month" ? "المبلغ الشهري" : "المبلغ " + BASIS[c.basis]}</dt><dd>${c.rate}</dd></div>${PAY_MONTHS.slice(0, 2).map(m => [m, costsIn(m).find(r => r.circle === c.id)]).filter(x => x[1]).map(([m, r]) => h`<div><dt>${monthName(m)}</dt><dd>${r.amount}</dd></div>`)}</dl></section>`;
 acts.link = () => toast("رابط الحصة تجريبي في هذا النموذج");
 route("#/circle/:id", 1, "admin", id => {
-  const c = circleBy(id); if (!c) return missing("#/circles"); const list = members(c), fit = byStatus("nocircle").filter(s => s.gender === c.gender && fitsAge(s, c));
+  const c = circleBy(id); if (!c) return missing("#/circles"); const fit = byStatus("nocircle").filter(s => s.gender === c.gender && fitsAge(s, c));
   return { title: c.name, html: page({ crumb: ["#/circles", "الحلقات"], title: c.name, sub: h`المعلم: <a href="#/teacher/${c.teacher}">${teacherBy(c.teacher).name}</a>`, actions: h`<a class="btn" href="#/circle/${c.id}/edit">تعديل الحلقة</a>`,
-    body: h`<section><h2>الطلاب</h2>${list.length ? grid(["الطالب", "العمر", "المستوى", "الحضور", ""], list.map(s => { const a = attendance(s); return [h`<a href="#/student/${s.id}"><strong>${s.name}</strong></a>`, ageOf(s.birth), s.level, a.all ? `${a.came} من ${a.all}` : "", h`<button type="button" class="link" data-act="leave" data-id="${s.id}|${c.id}" aria-label="إزالة ${s.name}">إزالة</button>`]; })) : h`<p class="note">لا يوجد طلاب في هذه الحلقة بعد.</p>`}</section><section><h2>آخر الحصص</h2>${sessionGrid(c)}</section>`,
+    body: h`<section><h2>الطلاب وتقدمهم في هذه الحلقة</h2>${circleProgress(c, s => "#/student/" + s.id, s => h`<button type="button" class="link" data-act="leave" data-id="${s.id}|${c.id}" aria-label="إزالة ${s.name}">إزالة</button>`)}</section><section><h2>الحصص المسجلة</h2>${sessionGrid(c, "#/session/")}</section>`,
     side: h`${circleInfo(c)}${costBox(c)}<section><h2>طلاب يناسبون الحلقة</h2>${places(c) < 1 ? h`<p class="note">الحلقة مكتملة.</p>` : rowsOrNote(fit, s => line("#/student/" + s.id, s.name, person(s), btn("joinHere", `${s.id}|${c.id}`, "إضافة")), "لا يوجد طلاب بدون حلقة يناسبون هذه الحلقة.")}</section>` }) };
 }, "صفحة الحلقة");
 acts.joinHere = key => { const [sid, cid] = key.split("|"), s = studentBy(sid), c = circleBy(cid); commit(`تمت إضافة ${s.name} إلى ${c.name}`, () => join(s, c)); };
@@ -173,11 +176,17 @@ const circleForm = c => ({ values: c || {}, submit: c ? "حفظ التعديلا
   warn: v => { if (!v.teacher || !v.from || !v.to) return ""; const k = db.circles.find(x => x.teacher === v.teacher && clash(x, { id: c?.id ?? "new", ...v })); return k ? `هذا الموعد يتعارض مع ${k.name} عند المعلم نفسه.` : ""; },
   side: v => { const ready = v.gender && v.min && v.max && v.min <= v.max; return h`<section><h2>طلاب بدون حلقة</h2>${!ready ? h`<p class="note">حدد الجنس والعمر لعرض الطلاب المناسبين.</p>` : rowsOrNote(byStatus("nocircle").filter(s => s.gender === v.gender && fitsAge(s, v)), s => h`<div><strong>${s.name}</strong><small>${person(s)}</small></div>`, "لا يوجد طلاب بدون حلقة بهذه المواصفات.")}</section>`; },
   save: v => { const id = c?.id ?? "c" + (db.seq + 1); commit(c ? "تم حفظ التعديلات" : `تمت إضافة ${v.name}`, () => c ? Object.assign(c, v) : (db.seq++, db.circles.push({ id, start: TODAY, ...v })), "#/circle/" + id); } });
+// A recorded session, to read only. Changes are the teacher's.
+route("#/session/:id/:date", 1, "admin", (id, date) => {
+  const c = circleBy(id), x = c && sessionOf(id, date); if (!x) return missing("#/circles");
+  const list = Object.entries(x.rows).map(([k, r]) => ({ s: studentBy(k), r })).filter(y => y.s);
+  return { title: "تفاصيل الحصة", html: page({ crumb: ["#/circle/" + id, c.name], title: "تفاصيل الحصة", sub: `${day(date)} ${longDate(date)}`, body: h`<div class="body"><section>${grid(["الطالب", "الحضور", "المطلوب", "ما حفظه", "المراجعة", "التقييم", "المطلوب للحصة القادمة"], list.map(({ s, r }) => [h`<a href="#/student/${s.id}"><strong>${s.name}</strong></a>`, r.att === "present" ? ATT.present : st("nocircle", ATT[r.att]), portion(r.due), gotOf(r), review(r.rev), gradeOf(r.grade, r.note), r.att === "present" && workOf({ due: r.next, rev: r.nextRev })]))}</section></div>` }) };
+}, "تفاصيل الحصة");
 route("#/circles/new", 1, "admin", () => ({ title: "إضافة حلقة", form: true, html: page({ crumb: ["#/circles", "الحلقات"], title: "إضافة حلقة", body: formView(circleForm()), side: " " }) }), "إضافة حلقة");
 route("#/circle/:id/edit", 1, "admin", id => { const c = circleBy(id); return c ? { title: "تعديل الحلقة", form: true, html: page({ crumb: ["#/circle/" + id, c.name], title: "تعديل الحلقة", body: formView(circleForm(c)), side: " " }) } : missing("#/circles"); }, "تعديل الحلقة");
 
-/* ---- version 2: fees and teacher payments ---- */
-const month = { fees: THIS_MONTH, salaries: THIS_MONTH };
+/* ---- fees and teacher payments ---- */
+const month = { fees: THIS_MONTH, salaries: THIS_MONTH, mine: THIS_MONTH };
 const monthPick = which => h`<select data-month="${which}" aria-label="الشهر">${PAY_MONTHS.map(m => option(m, monthName(m), month[which]))}</select>`;
 const totals = (title, items) => h`<h2>${title}</h2><dl class="pair">${items.map(([k, v]) => h`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>`;
 const feeTotals = () => { const list = db.students.filter(s => feeMonths(s).includes(month.fees)).map(s => feeState(s, month.fees)), sum = k => list.filter(f => k.includes(f.key)).reduce((n, f) => n + f.amount, 0);

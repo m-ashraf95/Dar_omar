@@ -1,13 +1,12 @@
 // Menu, review bar, routing and events.
 const MENU = {
   admin: () => [["#/home", "الرئيسية"], ["#/requests", "طلبات التسجيل", byStatus("pending").length], ["#/students", "الطلاب"], ["#/teachers", "المعلمون"], ["#/circles", "الحلقات"], ["#/fees", "الرسوم الشهرية"], ["#/salaries", "مستحقات المعلمين"]],
-  teacher: () => [["#/t/home", "الرئيسية", mine().flatMap(unrecorded).length], ...mine().map(c => ["#/t/circle/" + c.id, c.name])],
+  teacher: () => [["#/t/home", "الرئيسية"], ["#/t/money", "مستحقاتي"]],
   student: () => [["#/s/home", "الرئيسية"], ["#/s/progress", "تقدمي"], ["#/s/fees", "الرسوم"]],
 };
 const HOME = { admin: "#/home", teacher: "#/t/home", student: "#/s/home" };
 // Which menu item is lit on inner pages.
-const parent = hash => MENU[me.role]().map(m => m[0]).filter(m => hash === m || hash.startsWith(m + "/") || (m.endsWith("s") && hash.startsWith(m.slice(0, -1) + "/")) || (m.startsWith("#/t/circle/") && hash.startsWith(m.replace("circle", "record") + "/"))).sort((a, b) => b.length - a.length)[0];
-const userName = () => me.role === "teacher" ? teacherBy(me.teacher).name : me.role === "student" ? self().name : me.title || "مدير";
+const parent = hash => MENU[me.role]().map(m => m[0]).filter(m => hash === m || hash.startsWith(m + "/") || (m.endsWith("s") && hash.startsWith(m.slice(0, -1) + "/")) || (m === "#/circles" && hash.startsWith("#/session/")) || (m === "#/t/home" && /^#\/t\/(circle|record)\//.test(hash))).sort((a, b) => b.length - a.length)[0];
 
 let shown = "";
 function render() {
@@ -25,8 +24,9 @@ function render() {
   const role = r?.role ?? "", on = role !== "" ? parent(hash) : "";
   $("#switch").innerHTML = val(h`<strong>نموذج تجريبي ببيانات وهمية</strong>
     <span class="sep">تصفح كـ:</span>${[["admin", "إدارة"], ["teacher", "معلم"], ["student", "طالب"]].map(([k, t]) => h`<a href="${HOME[k]}" ${role === k && 'aria-current="page"'}>${t}</a>`)}<a href="#/register" ${hash === "#/register" && 'aria-current="page"'}>طالب جديد</a>
-    <span class="sep"></span><a href="#/map" ${hash === "#/map" && 'aria-current="page"'}>كل الشاشات</a><button type="button" data-act="reset">إعادة البيانات</button>${r?.v && h`<span class="ver">الإصدار ${r.v}</span>`}`);
-  $("#app").innerHTML = val(role === "" && r ? s.html : h`<div class="app"><aside><div class="brand"><span class="logo" role="img" aria-label="شعار الدار"></span><span class="brand-name">دار عمر بن عبدالعزيز</span></div>${trail}<nav aria-label="القائمة الرئيسية">${MENU[me.role]().map(([to, t, n]) => h`<a href="${to}" ${to === on && 'aria-current="page"'}>${t} ${n > 0 && h`<b>${n}</b>`}</a>`)}</nav><div class="user"><span>${userName()}</span><a href="#/login">خروج</a></div></aside><main>${s.html}</main></div>`);
+    <span class="sep"></span><a href="#/map" ${hash === "#/map" && 'aria-current="page"'}>البداية</a><button type="button" data-act="reset">إعادة البيانات</button><span class="ver">الإصدار 1</span>`);
+  $("#app").innerHTML = val(role === "" && r ? s.html : h`<div class="app"><aside><div class="brand"><span class="logo" role="img" aria-label="شعار الدار"></span><span class="brand-name">دار عمر بن عبدالعزيز</span></div>${trail}<nav aria-label="القائمة الرئيسية">${MENU[me.role]().map(([to, t, n]) => h`<a href="${to}" ${to === on && 'aria-current="page"'}>${t} ${n > 0 && h`<b>${n}</b>`}</a>`)}</nav></aside><main>${s.html}</main></div>`);
+  $("main > header")?.insertAdjacentHTML("beforeend", val(h`<div class="user">${me.role === "admin" && h`<span>${me.title || "مدير"}</span>`}<a href="#/login">خروج</a></div>`));
   if (LIST) drawList();
   if (FORM) liveForm();
   if (keep) { keep.forEach(([q, top]) => { if ($(q) && top) $(q).scrollTop = top; }); scrollTo(0, y); }
@@ -42,18 +42,19 @@ document.addEventListener("click", e => {
   if (a) return acts[a.dataset.act](a.dataset.id);
   if (!d || !LIST) return;
   const s = stateOf(LIST);
-  if (d.sort) { s.sort = { key: d.sort, dir: s.sort.key === d.sort ? -s.sort.dir : 1 }; drawList(); }
+  if (d.sort) { s.sort = { key: d.sort, dir: s.sort.key === d.sort ? -s.sort.dir : 1 }; openPage[LIST.id] = 1; drawList(); }
 });
 document.addEventListener("input", e => {
   const t = e.target;
-  if (LIST && (t.dataset.search !== undefined || t.dataset.filter)) { const s = stateOf(LIST); t.dataset.filter ? s.f[t.dataset.filter] = t.value : s.q = t.value; s.picks.clear(); drawList(); }
+  if (LIST && (t.dataset.search !== undefined || t.dataset.filter)) { const s = stateOf(LIST); t.dataset.filter ? s.f[t.dataset.filter] = t.value : s.q = t.value; s.picks.clear(); openPage[LIST.id] = 1; drawList(); }
   if (t.form?.id === "form") liveForm();
+  if (t.form?.id === "record") recordChange(t);
 });
 document.addEventListener("change", e => {
   const t = e.target, d = t.dataset;
   if (d.join) $("#w" + d.join).textContent = joinWarn(studentBy(d.join), circleBy(t.value));
-  if (d.month) { month[d.month] = t.value; render(); $(`[data-month="${d.month}"]`).focus(); }
-  if (d.pick || d.pickall !== undefined) { const p = stateOf(LIST).picks; (d.pick ? [+d.pick] : listRows(LIST).map(r => r.id)).forEach(id => t.checked ? p.add(id) : p.delete(id)); drawList(); if (d.pick) $(`[data-pick="${d.pick}"]`).focus(); }
+  if (d.month) { month[d.month] = t.value; if (LIST) openPage[LIST.id] = 1; render(); $(`[data-month="${d.month}"]`).focus(); }
+  if (d.pick || d.pickall !== undefined) { const p = stateOf(LIST).picks; (d.pick ? [+d.pick] : listPage(LIST).rows.map(r => r.id)).forEach(id => t.checked ? p.add(id) : p.delete(id)); drawList(); if (d.pick) $(`[data-pick="${d.pick}"]`).focus(); }
   if (t.name?.startsWith("att-")) $(".work-fields", t.closest(".rec")).hidden = t.value !== "present";
 });
 document.addEventListener("submit", e => {

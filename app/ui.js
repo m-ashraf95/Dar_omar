@@ -15,8 +15,8 @@ try { const u = JSON.parse(sessionStorage.getItem(KEY + "-ui")); if (u) me = u.m
 const saveUi = () => { try { sessionStorage.setItem(KEY + "-ui", JSON.stringify({ me })); } catch { /* ignore */ } };
 
 const acts = {}, routes = [];
-// route("#/path/:id", version, role, screen(params) -> { title, html, kind }, name for the screens map)
-const route = (path, v, role, screen, name) => routes.push({ path, v, role, screen, name, re: new RegExp("^" + path.replace(/:\w+/g, "([^/]+)") + "$") });
+// route("#/path/:id", part of the screens map, role, screen(params) -> { title, html, kind }, name for the screens map)
+const route = (path, part, role, screen, name) => routes.push({ path, part, role, screen, name, re: new RegExp("^" + path.replace(/:\w+/g, "([^/]+)") + "$") });
 // The open screen is kept here, so links still work where the host page does not pass the address on.
 let at = location.hash.startsWith("#/") ? location.hash : "#/map";
 const go = to => { at = to; render(); if (location.hash !== to) try { location.hash = to; } catch { /* address bar only */ } };
@@ -39,6 +39,24 @@ function commit(msg, change, to) {
 }
 acts.undo = () => { undo?.(); undo = null; $("#toast").classList.remove("on"); };
 
+/* ---- pages of long lists ---- */
+const PAGE_ROWS = 20, PAGE_SESSIONS = 10;
+const openPage = {};
+function cutPage(key, list, size) {
+  const last = Math.max(1, Math.ceil(list.length / size)), now = openPage[key] = Math.min(openPage[key] || 1, last), start = (now - 1) * size;
+  return { key, now, last, rows: list.slice(start, start + size), from: list.length ? start + 1 : 0, to: Math.min(start + size, list.length) };
+}
+// Nothing is drawn for a single page. Long ones keep the first, the last and the ones around the open page.
+const pager = ({ key, now, last }) => { if (last < 2) return "";
+  const near = Array.from({ length: last }, (_, i) => i + 1).filter(n => n === 1 || n === last || Math.abs(n - now) < 2);
+  const step = (n, text) => h`<button type="button" class="btn" data-act="turn" data-id="${key}|${n}" ${(n < 1 || n > last) && "disabled"}>${text}</button>`;
+  return h`<div class="pager" role="navigation" data-pager="${key}" aria-label="الصفحات">${step(now - 1, "السابق")}${near.map((n, i) => h`${i > 0 && n - near[i - 1] > 1 && h`<span>…</span>`}<button type="button" class="btn" data-act="turn" data-id="${key}|${n}" aria-label="صفحة ${n} من ${last}" ${n === now && 'aria-current="page"'}>${n}</button>`)}${step(now + 1, "التالي")}</div>`; };
+const paged = (key, list, size, draw) => { const p = cutPage(key, list, size); return h`${draw(p.rows)}${pager(p)}`; };
+acts.turn = id => { const i = id.lastIndexOf("|"), key = id.slice(0, i); openPage[key] = +id.slice(i + 1);
+  if (LIST) { drawList(); $(".work .scroll").scrollTop = 0; } else render();
+  const nav = $(`[data-pager="${key}"]`); $("[aria-current]", nav)?.focus({ preventScroll: true });
+  if (!LIST) { const box = nav?.closest("section"); if (box?.getBoundingClientRect().top < 0) box.scrollIntoView(); } };
+
 /* ---- lists: one description, drawn as a full-height sheet ---- */
 let LIST = null;
 const listState = {};
@@ -48,28 +66,29 @@ function listRows(L) {
   return L.rows().filter(r => (!q || fold(L.search(r)).includes(q)) && L.filters.every(f => !s.f[f.key] || f.test(r, s.f[f.key])))
     .sort((a, b) => { const x = col.sort(a), y = col.sort(b); return s.sort.dir * (typeof x === "number" ? x - y : String(x).localeCompare(String(y), "ar")); });
 }
+const listPage = L => cutPage(L.id, listRows(L), PAGE_ROWS);
 function listView(L) {
   LIST = L;
   const s = stateOf(L), cols = L.cols, bulk = L.bulk;
   const pick = f => h`<select data-filter="${f.key}" aria-label="${f.label}">${option("", "الكل", s.f[f.key])}${f.options.map(([v, t]) => option(v, t, s.f[f.key]))}</select>`;
   const search = h`<input type="search" data-search aria-label="بحث" placeholder="${L.hint}" value="${s.q}">`;
-  const table = h`<div class="scroll"><table><thead><tr>${bulk && h`<th class="num"><input type="checkbox" data-pickall aria-label="تحديد الكل"></th>`}${cols.map(c => h`<th scope="col" data-col="${c.key}">${c.sort ? h`<button type="button" data-sort="${c.key}">${c.label}</button>` : c.label || h`<span class="sr">إجراءات</span>`}</th>`)}</tr>
+  const table = h`<div class="scroll"><table><thead><tr>${bulk && h`<th class="num"><input type="checkbox" data-pickall aria-label="تحديد كل الصفحة"></th>`}${cols.map(c => h`<th scope="col" data-col="${c.key}">${c.sort ? h`<button type="button" data-sort="${c.key}">${c.label}</button>` : c.label || h`<span class="sr">إجراءات</span>`}</th>`)}</tr>
     ${L.filters.length > 0 && h`<tr class="f">${bulk && h`<th></th>`}${cols.map(c => { const f = L.filters.find(f => f.key === c.key); return h`<th>${f && pick(f)}</th>`; })}</tr>`}</thead><tbody id="rows"></tbody></table>
     <div id="empty" hidden><p>لا توجد نتائج مطابقة.</p><button type="button" class="btn" data-act="clear">مسح البحث والتصفية</button></div></div>`;
   return h`<header><h1>${L.title}</h1>${search}<button type="button" class="btn" data-act="clear">مسح التصفية</button>${L.extra?.()}<span class="gap"></span>${bulk && h`<button type="button" class="btn" id="bulk" data-act="${L.bulk.act}">${L.bulk.text}</button>`}${L.action}</header>
     <div class="work">${table}${L.panel && h`<section id="panel" aria-label="اللوحة الجانبية"></section>`}</div><footer id="foot"></footer>`;
 }
 function drawList() {
-  const L = LIST, s = stateOf(L), rows = listRows(L), all = L.rows(), bulk = L.bulk;
+  const L = LIST, s = stateOf(L), found = listRows(L).length, p = listPage(L), rows = p.rows, all = L.rows(), bulk = L.bulk;
   $("#rows").innerHTML = val(rows.map(r => h`<tr class="${L.selected?.(r) && "sel"}">${bulk && h`<td class="num"><input type="checkbox" data-pick="${r.id}" ${s.picks.has(r.id) && "checked"} aria-label="تحديد ${r.name}"></td>`}${L.cols.map(c => h`<td class="${c.cls}">${c.cell(r)}</td>`)}</tr>`));
   $("#empty").hidden = rows.length > 0;
   $$("[data-sort]").forEach(b => b.closest("th").setAttribute("aria-sort", b.dataset.sort !== s.sort.key ? "none" : s.sort.dir > 0 ? "ascending" : "descending"));
   const f = L.filters.find(f => f.key === L.counts);
   if ($("#panel")) $("#panel").innerHTML = val(L.panel());
-  if ($("#foot")) $("#foot").innerHTML = val(h`<span>المعروض <b>${rows.length}</b> من <b>${all.length}</b></span>${f?.options.map(([v, t]) => h`<span>${t} <b>${all.filter(r => f.test(r, v)).length}</b></span>`)}${bulk && h`<span>المحدد <b>${s.picks.size}</b></span>`}`);
+  if ($("#foot")) $("#foot").innerHTML = val(h`<span>المعروض <b>${p.last > 1 ? `${p.from}–${p.to}` : found}</b> من <b>${p.last > 1 ? found : all.length}</b></span>${p.last > 1 && found < all.length && h`<span>الإجمالي <b>${all.length}</b></span>`}${f?.options.map(([v, t]) => h`<span>${t} <b>${all.filter(r => f.test(r, v)).length}</b></span>`)}${bulk && h`<span>المحدد <b>${s.picks.size}</b></span>`}${pager(p)}`);
   if ($("#bulk")) { $("#bulk").disabled = !s.picks.size; $("[data-pickall]").checked = rows.length > 0 && rows.every(r => s.picks.has(r.id)); }
 }
-acts.clear = () => { const s = stateOf(LIST); s.q = ""; s.f = {}; s.picks.clear(); render(); };
+acts.clear = () => { const s = stateOf(LIST); s.q = ""; s.f = {}; s.picks.clear(); openPage[LIST.id] = 1; render(); };
 
 /* ---- forms ---- */
 let FORM = null;
@@ -130,9 +149,23 @@ const grid = (head, rows) => h`<div class="scroll"><table><thead><tr>${head.map(
 const page = ({ crumb, title, sub, actions, body, side }) => h`${crumb && h`<a class="crumb" href="${crumb[0]}">${crumb[1]}</a>`}<header><div><h1>${title}</h1>${sub && h`<p class="sub">${sub}</p>`}</div>${actions && h`<div class="acts">${actions}</div>`}</header>
   <div class="cols ${!side && "one"}">${side ? h`${body instanceof Raw && body.s.startsWith("<form") ? body : h`<div class="body">${body}</div>`}<div class="side" id="formside">${side}</div>` : body}</div>`;
 const missing = back => ({ title: "غير موجود", html: page({ title: "هذه الصفحة غير موجودة", sub: "ربما تم التراجع عن إضافتها.", body: h`<div class="body"><p><a class="btn" href="${back}">رجوع</a></p></div>` }) });
-function progress(s) {
-  const a = attendance(s), m = memorized(s), log = historyOf(s);
-  return { summary: h`<section class="s-sum"><h2>الحفظ والحضور</h2><dl class="pair"><div><dt>الحضور</dt><dd>${a.all ? `${a.came} من ${a.all}` : "لا توجد حصص"}</dd></div><div><dt>الآيات المحفوظة هنا</dt><dd>${m.reduce((n, x) => n + x.done, 0)}</dd></div></dl>
-      ${m.length > 0 && h`<ul class="plain surahs">${m.slice(0, 8).map(x => h`<li><span>${x.name}</span><i class="bar"><i style="width:${Math.round(100 * x.done / x.total)}%"></i></i><span>${x.done === x.total ? "مكتملة" : `${x.done} من ${x.total}`}</span></li>`)}</ul>`}</section>`,
-    log: (limit = 99) => h`<section class="s-log"><h2>${limit < 99 ? "آخر الحصص" : "سجل الحصص"}</h2>${log.length ? grid(["التاريخ", "الحلقة", "الحضور", "الحفظ الجديد", "المراجعة", "التقييم"], log.slice(0, limit).map(r => [h`<span class="date">${longDate(r.date)}</span>`, circleBy(r.circle)?.name, r.att === "present" ? ATT.present : st("nocircle", ATT[r.att]), portion(r.new), review(r.rev), h`${r.grade === REDO ? st("pending", REDO) : r.grade}${r.note && h`<small>${r.note}</small>`}`])) : h`<p class="note">لا توجد حصص مسجلة بعد.</p>`}</section>` };
+const ofCame = a => a.all ? `${a.came} من ${a.all}` : h`<span class="muted">لا يوجد</span>`;
+const gradeOf = (g, note) => h`${g === REDO ? st("pending", REDO) : g}${note && h`<small>${note}</small>`}`;
+const gotOf = r => r.done === "none" ? st("nocircle", DONE.none) : h`${portion(r.new)}${r.done === "part" && h`<small>جزء من المطلوب</small>`}`;
+const workOf = x => x.due || x.rev ? h`${portion(x.due)}${x.rev && h`<small>مراجعة: ${review(x.rev)}</small>`}` : h`<span class="muted">لا يوجد</span>`;
+// The students of a circle and their progress in it, for the teacher and the admin. Each page adds its own last cell.
+const circleProgress = (c, href, last) => { const list = members(c), none = h`<span class="muted">لا يوجد</span>`;
+  return list.length ? grid(["الطالب", "الحضور", "السور المكتملة", "آخر حفظ", "آخر مراجعة", "آخر تقييم", "المطلوب للحصة القادمة", ""], list.map(s => {
+    const came = historyOf(s, c.id).filter(r => r.att === "present"), grade = came.find(r => r.grade)?.grade;
+    return [h`<a href="${href(s)}"><strong>${s.name}</strong></a><small>العمر ${ageOf(s.birth)}، ${s.level}</small>`, ofCame(attendance(s, c.id)), memorized(s, c.id).filter(x => x.done === x.total).length, portion(lastNew(s, c.id)) || none, review(came.find(r => r.rev)?.rev) || none, grade ? gradeOf(grade) : none, workOf(dueOf(c.id, s, "9999")), last(s)];
+  })) : h`<p class="note">لا يوجد طلاب في هذه الحلقة بعد.</p>`; };
+// What is required from a student next, in each of their circles.
+const nextWork = s => { const work = s.circles.map(circleBy).map(c => ({ c, ...dueOf(c.id, s, "9999") })).filter(x => x.due || x.rev);
+  return work.length > 0 && h`<section><h2>المطلوب للحصة القادمة</h2>${rowsOrNote(work, x => h`<strong>${x.c.name}</strong><span>${[x.due && `حفظ: ${portion(x.due)}`, x.rev && `مراجعة: ${review(x.rev)}`].filter(Boolean).join("، ")}</span>`, "")}</section>`; };
+const DONE = { full: "حفظ المطلوب كاملًا", part: "حفظ جزءًا منه", none: "لم يحفظ" };
+function progress(s, cid) {
+  const a = attendance(s, cid), m = memorized(s, cid), log = historyOf(s, cid);
+  return { summary: h`<section class="s-sum"><h2>الحفظ والحضور</h2><dl class="pair"><div><dt>الحضور</dt><dd>${a.all ? `${a.came} من ${a.all}` : "لا توجد حصص"}</dd></div><div><dt>السور المكتملة</dt><dd>${m.filter(x => x.done === x.total).length}</dd></div></dl>
+      ${m.length > 0 && h`${paged(`surahs-${s.id}-${cid || ""}`, m, PAGE_SESSIONS, rows => h`<ul class="plain surahs">${rows.map(x => h`<li><span>${x.name}</span><i class="bar"><i style="width:${Math.round(100 * x.done / x.total)}%"></i></i><span>${x.done === x.total ? "مكتملة" : `${x.done} من ${x.total}`}</span></li>`)}</ul>`)}`}</section>`,
+    log: () => h`<section class="s-log"><h2>${cid ? "السجل الكامل في هذه الحلقة" : "سجل الحصص"}</h2>${log.length ? paged(`log-${s.id}-${cid || ""}`, log, PAGE_SESSIONS, rows => grid(["التاريخ", ...(cid ? [] : ["الحلقة"]), "الحضور", "المطلوب", "ما حفظه", "المراجعة", "التقييم"], rows.map(r => [h`<span class="date">${longDate(r.date)}</span>`, ...(cid ? [] : [circleBy(r.circle)?.name]), r.att === "present" ? ATT.present : st("nocircle", ATT[r.att]), portion(r.due), gotOf(r), review(r.rev), gradeOf(r.grade, r.note)]))) : h`<p class="note">لا توجد حصص مسجلة بعد.</p>`}</section>` };
 }
