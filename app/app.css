@@ -1,0 +1,103 @@
+/* Additions to base.css + quiet.css / mix.css for the full prototype. */
+body{--soft:var(--line)}
+body[data-look=mix]{--soft:#d9d2c2}
+#switch{height:auto;min-height:32px;flex-wrap:wrap;padding-block:4px}
+#switch button{color:#bbb}#switch button[aria-pressed=true]{color:#fff;text-decoration:underline;text-underline-offset:4px}
+#switch strong{color:#fff;font-weight:400}
+#switch .ver{margin-right:auto;color:#fff}
+h1:focus{outline:none}
+.scroll{position:relative}
+main a:not(.btn,.name,.crumb){color:inherit;text-decoration:none}main a:not(.btn,.name,.crumb):hover{color:var(--teal)}
+main a.more,main td>a:not(:has(strong)):not(.btn,.name),.sub a,.alt a{color:var(--teal)!important;text-decoration:underline!important;text-underline-offset:3px}
+a.name{color:inherit;text-decoration:none}
+small{display:block;color:var(--muted);font-size:.9em}
+.muted{color:var(--muted)}
+.btn{display:inline-block}
+.plain{list-style:none;padding:0}
+.plain>li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--soft)}
+.end{display:flex;align-items:center;gap:8px;flex:none}
+.count{font:400 .7em var(--font);color:var(--muted)}
+.pair{margin:0}.pair>div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--soft)}.pair dt{margin:0;flex:none}.pair dd{margin:0;text-align:left}
+.surahs{margin-top:14px}.surahs>li{display:grid;grid-template-columns:72px 1fr 76px;padding:6px 0;border:0}.surahs>li>span:last-child{text-align:left;color:var(--muted);font-size:.92em}
+.bar{height:4px;background:var(--soft);display:block}.bar i{display:block;height:100%;background:var(--teal)}
+.st.late{color:#a02f2f}.st.due,.st.unset{color:#8a4b00}.st.free,.st.paid{color:var(--muted)}
+td .btn{padding-block:3px}
+.warn:empty{display:none}
+section>p+.acts,section>dl+.acts{margin-top:14px}
+.brand-name{display:block}
+.user{display:flex;justify-content:space-between;gap:8px;margin-top:32px;font-size:13px}.user a{color:inherit}
+.reqs{list-style:none;padding:0}.reqs>li{display:grid;grid-template-columns:minmax(190px,1fr) minmax(240px,1.3fr) auto;gap:24px;align-items:start;padding:16px 0;border-bottom:1px solid var(--soft)}
+.reqs select{width:100%;margin-top:4px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.reqs .label{color:var(--muted);font-size:13px}
+.next{display:flex;justify-content:space-between;align-items:center;gap:20px}.next strong{font-size:1.25em}
+textarea{font:inherit;resize:vertical}
+/* recording a session */
+.rec{align-items:flex-start}
+.rec .last{flex:1}.att{gap:16px}.att label{font-size:inherit}
+.work-fields{display:flex;flex-wrap:wrap;gap:10px 22px;flex-basis:100%}.work-fields .field{flex:0 1 auto}
+.inline{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.inline label{display:flex;align-items:center;gap:6px;font-weight:400!important;color:inherit!important}
+.rec .inline select,.rec .inline input{width:auto}.rec .inline input{width:64px!important}.rec .inline select{width:118px!important}
+.rec .err{flex-basis:100%}
+/* login, registration, map */
+.gate{max-width:640px;margin:0 auto;padding:48px 24px 80px}.gate.wide{max-width:1120px}
+.gate-brand{text-align:center}.gate-brand .logo{margin:0 auto 10px}
+.gate .acts{margin-top:10px}.alt{margin-top:22px;color:var(--muted)}
+#login{display:grid;gap:16px;max-width:360px}#login .field{display:block}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:28px}
+.map a{color:inherit;text-decoration:none}.map a:hover{color:var(--teal);text-decoration:underline}
+
+/* ---- quiet ---- */
+[data-look=quiet] .app{min-height:100vh}
+[data-look=quiet] :is(.brand-name,.trail){display:none}
+[data-look=quiet] nav a:hover{color:var(--ink)}
+[data-look=quiet] .user{color:var(--muted);flex-direction:column}
+[data-look=quiet] .form>.acts,[data-look=quiet] #record>.acts{margin-top:28px}
+[data-look=quiet][data-screen] :is(.cols,main header){max-width:960px}
+[data-look=quiet][data-screen=page] .cols{display:flex;flex-direction:column;gap:44px;margin-top:30px}
+[data-look=quiet][data-screen=page] .body:not(form){display:grid;gap:44px}
+[data-look=quiet][data-screen=page] .side{display:grid;gap:44px}
+[data-look=quiet][data-screen=page] .side:has(>.s-sum:only-child){order:-1}
+[data-look=quiet] .s-sum{order:3}[data-look=quiet] .s-log{order:4}[data-look=quiet] .s-fee{order:5}
+[data-look=quiet] .pair:not(.s-info .pair){display:flex;flex-wrap:wrap;gap:12px 48px;padding:14px 0;border-block:1px solid var(--line)}
+[data-look=quiet] .pair>div{display:block;border:0;padding:0}[data-look=quiet] .pair dd{text-align:right}
+[data-look=quiet] .surahs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 48px}
+[data-look=quiet] fieldset:first-of-type{padding-top:0}
+[data-look=quiet] textarea{width:100%;margin-top:6px;border:1px solid #b9c4c6;border-radius:4px;padding:8px}
+[data-look=quiet] .inline :is(select,input){border:0;border-bottom:1px solid #b9c4c6;background:none;padding:7px 2px}
+[data-look=quiet] #summary{margin-top:24px}[data-look=quiet] #summary h2{font-size:16px;margin-bottom:8px}
+[data-look=quiet] .gate-body{margin-top:32px}[data-look=quiet] .gate-body header{margin-bottom:28px}
+[data-look=quiet] .gate-brand p{display:none}
+[data-look=quiet] #login :is(input,select){margin-top:4px;padding:9px 2px;border:0;border-bottom:1px solid #b9c4c6;background:none;border-radius:0;width:100%}
+[data-look=quiet] tr.sel td{background:none}
+
+/* ---- mix ---- */
+[data-look=mix] #switch{height:32px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}
+[data-look=mix] aside{display:flex;flex-direction:column}
+[data-look=mix] .user{margin-top:auto;padding:16px 22px 0;color:#d3e4e8}
+[data-look=mix] .cols.one{grid-template-columns:minmax(0,880px)}
+[data-look=mix] main section:not(#panel,.side section):has(>.plain)>.plain,[data-look=mix] .body .pair,[data-look=mix] .next,[data-look=mix] .reqs{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 16px}
+[data-look=mix] .next{padding:16px}[data-look=mix] .body :is(.plain,.pair)>:last-child,[data-look=mix] .reqs>li:last-child{border-bottom:0}
+[data-look=mix] #panel .pair{border:0;margin-top:4px}[data-look=mix] #panel .pair :is(dt,dd){margin:0;font-size:13px}
+[data-look=mix] nav [aria-current] b{color:inherit}
+[data-look=mix] #panel h2{padding-bottom:2px}
+[data-look=mix] header select{padding:6px 10px}
+[data-look=mix] textarea{width:100%;margin-top:4px;padding:8px 10px;border:1px solid #cfc7b6;border-radius:6px;background:#fff}
+[data-look=mix] .form,[data-look=mix] #record{gap:14px}
+[data-look=mix] .inline :is(select,input){margin:4px 0 0;padding:5px 8px;border:1px solid #cfc7b6;border-radius:6px;background:#fff}
+[data-look=mix] #app>.gate{max-width:none;min-height:calc(100vh - 32px);display:grid;grid-template-columns:minmax(240px,30%) minmax(0,1fr);padding:0}
+[data-look=mix] .gate-brand{background:var(--deep);color:#fff;padding:72px 24px;font:600 27px/1.3 var(--display)}[data-look=mix] .gate-brand .logo{width:150px;height:150px}
+[data-look=mix] .gate-body{padding:56px 6vw 72px;max-width:900px}[data-look=mix] .gate.wide .gate-body{max-width:1200px}
+[data-look=mix] #login :is(input,select){width:100%;margin-top:4px;padding:8px 10px;border:1px solid #cfc7b6;border-radius:6px;background:#fff}
+
+@media(max-width:800px){
+  .body,.side,.cols{grid-template-columns:minmax(0,1fr)!important}section,.body,.side{min-width:0;max-width:100%}.scroll{max-width:100%;overflow-x:auto}
+  #switch{gap:8px 14px}
+  .reqs>li{grid-template-columns:1fr;gap:10px}
+  [data-look=mix] #app>.gate{display:block}[data-look=mix] .gate-brand{padding:24px}[data-look=mix] .gate-brand .logo{width:84px;height:84px}
+  [data-look=mix] .app{display:block!important;height:auto}[data-look=mix] main{overflow:visible}
+  [data-look=mix] .cols{grid-template-columns:minmax(0,1fr)!important}
+  [data-look=mix] aside{padding:12px}[data-look=mix] aside .logo{width:56px;height:56px}[data-look=mix] aside .trail{display:none}
+  [data-look=mix] nav{display:flex;flex-wrap:wrap}[data-look=mix] nav>*{width:auto;gap:6px;padding:6px 10px}
+  .plain>li,.next{flex-wrap:wrap}.gate{padding-top:24px}
+  .scroll table{min-width:620px}
+}

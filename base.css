@@ -1,0 +1,47 @@
+/* Only resets and comparison tools. Each sample carries its own look. */
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{min-height:100vh;color:var(--ink);background:var(--bg);font-family:var(--font);font-variant-numeric:lining-nums tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{white-space:nowrap;cursor:pointer;background:none;border:0;padding:0}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:right;font-weight:inherit}
+th,bdi,.date{white-space:nowrap}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.logo{display:block;border-radius:50%;background:#fff url(assets/logo.jpg) 56.9% 44.8%/129.3% no-repeat;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+th button::after{content:"";display:inline-block;width:1.1em;text-align:center;font-size:.7em}
+th[aria-sort=ascending] button::after{content:"▲"}
+th[aria-sort=descending] button::after{content:"▼"}
+#switch{height:32px;display:flex;align-items:center;gap:16px;padding:0 16px;background:#222;color:#bbb;font-size:13px}
+#switch a{color:#bbb;text-decoration:none}
+#switch a[aria-current]{color:#fff;text-decoration:underline;text-underline-offset:4px}
+#switch .sep{margin-right:24px}
+#toast{position:fixed;bottom:24px;right:50%;transform:translateX(50%);display:flex;gap:20px;max-width:90vw;padding:12px 18px;border-radius:6px;background:#17323a;color:#fff;font-size:14px;visibility:hidden;opacity:0;transition:opacity .15s}
+#toast.on{visibility:visible;opacity:1}
+#toast button{font-weight:700;color:#8fe0d8}
+#drawer{position:fixed;inset:0 auto 0 0;margin:0;width:min(400px,92vw);height:100%;max-height:none;border:0;padding:28px;background:var(--surface);color:var(--ink)}
+#drawer::backdrop{background:rgb(15 40 48/.35)}
+dl{margin-top:16px}dt{color:var(--muted);font-size:13px;margin-top:14px}dd{margin-top:2px}
+.name{white-space:normal}
+.acts{display:flex;gap:8px}dl+.acts{margin-top:24px}
+@media(max-width:800px){.app{display:block!important}.scroll{overflow-x:auto}.scroll table{min-width:820px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* student page and circle form: shared skeleton */
+.more{display:inline-block;margin-top:6px;color:var(--teal)}
+.crumb{color:var(--muted);text-decoration:none}a.crumb[href]:not([aria-disabled]):hover{color:var(--teal)}
+a.btn{color:inherit;text-decoration:none}
+.link{color:var(--muted);text-decoration:underline;text-underline-offset:3px}.link:hover{color:var(--ink)}
+.sub,.note{color:var(--muted)}
+.months{list-style:none;padding:0}.months li{display:flex;justify-content:space-between}
+.join{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.join select{max-width:100%}
+.warn{flex-basis:100%;color:#8a4b00}
+fieldset{border:0;padding:0;min-width:0;display:flex;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;flex:1 1 160px;min-width:0}
+.field.wide{flex-basis:100%}.field.short{flex:0 1 130px}
+.field input:not([type=radio],[type=checkbox]),.field select{width:100%}
+.picks{display:flex;flex-wrap:wrap}.picks label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.picks input{accent-color:var(--teal)}
+.err{color:#a02f2f;font-size:12px;min-height:1.6em}
+[aria-invalid=true]{border-color:#a02f2f!important}

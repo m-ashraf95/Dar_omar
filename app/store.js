@@ -1,0 +1,122 @@
+// All dummy data and the rules about it. Kept for this browser tab only (sessionStorage); no real data.
+const TODAY = "2027-01-01";
+const DAYS = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
+const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const LEVELS = ["مبتدئ", "متوسط", "متقدم"];
+const TYPES = ["حفظ", "مراجعة", "تجويد"];
+const GRADES = ["ممتاز", "جيد جدًا", "جيد", "يحتاج إعادة"];
+const REDO = GRADES[3];
+const GENDER = { m: "ذكر", f: "أنثى" };
+const GENDERS = { m: "ذكور", f: "إناث" };
+const STATUS = { pending: "بانتظار الموافقة", nocircle: "بدون حلقة", active: "ضمن حلقة", rejected: "طلب مرفوض" };
+const ATT = { present: "حاضر", absent: "غائب", excused: "غائب بعذر" };
+const SURAHS = "الفاتحة,البقرة,آل عمران,النساء,المائدة,الأنعام,الأعراف,الأنفال,التوبة,يونس,هود,يوسف,الرعد,إبراهيم,الحجر,النحل,الإسراء,الكهف,مريم,طه,الأنبياء,الحج,المؤمنون,النور,الفرقان,الشعراء,النمل,القصص,العنكبوت,الروم,لقمان,السجدة,الأحزاب,سبأ,فاطر,يس,الصافات,ص,الزمر,غافر,فصلت,الشورى,الزخرف,الدخان,الجاثية,الأحقاف,محمد,الفتح,الحجرات,ق,الذاريات,الطور,النجم,القمر,الرحمن,الواقعة,الحديد,المجادلة,الحشر,الممتحنة,الصف,الجمعة,المنافقون,التغابن,الطلاق,التحريم,الملك,القلم,الحاقة,المعارج,نوح,الجن,المزمل,المدثر,القيامة,الإنسان,المرسلات,النبأ,النازعات,عبس,التكوير,الانفطار,المطففين,الانشقاق,البروج,الطارق,الأعلى,الغاشية,الفجر,البلد,الشمس,الليل,الضحى,الشرح,التين,العلق,القدر,البينة,الزلزلة,العاديات,القارعة,التكاثر,العصر,الهمزة,الفيل,قريش,الماعون,الكوثر,الكافرون,النصر,المسد,الإخلاص,الفلق,الناس".split(",");
+const AYAHS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+
+/* ---- dates ---- */
+const day = iso => DAYS[(new Date(iso + "T00:00Z").getUTCDay() + 1) % 7];
+const addDays = (iso, n) => new Date(Date.parse(iso + "T00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const longDate = iso => { const [y, m, d] = iso.split("-"); return `${+d} ${MONTHS[m - 1]} ${y}`; };
+const monthName = ym => { const [y, m] = ym.split("-"); return `${MONTHS[m - 1]} ${y}`; };
+const clock = t => { const [hh, mm] = t.split(":"); return `${hh % 12 || 12}:${mm} ${hh < 12 ? "ص" : "م"}`; };
+const ageOf = birth => { const [y, m, d] = birth.split("-"), [Y, M, D] = TODAY.split("-"); return Y - y - (M + D < m + d ? 1 : 0); };
+const THIS_MONTH = TODAY.slice(0, 7);
+const PAY_MONTHS = ["2027-01", "2026-12", "2026-11", "2026-10"];
+
+/* ---- starting data, built from ../data.js ---- */
+function seed() {
+  const people = [["محمود السيد", "m", 4000], ["يوسف عبدالحميد", "m", 4500], ["هدى إبراهيم", "f", 5000], ["إيمان فتحي", "f", 3500], ["خالد عبدالسلام", "m", 3000]];
+  const teachers = people.map(([name, gender, salary], i) => ({ id: "t" + (i + 1), name, gender, salary, phone: "0100 000 01" + (i + 11), since: "2026-09-01" }));
+  const pm = (t, add = 0) => { const [hh, mm] = t.split(":"); return `${+hh + 12 + add}:${mm}`; };
+  const circles = CIRCLES.map(c => ({
+    id: c.id, name: c.name, teacher: teachers.find(t => t.name === c.teacher).id, gender: c.gender, min: c.min, max: c.max, days: c.days,
+    from: pm(c.time), to: pm(c.time, 1), type: c.type, cap: c.cap, start: "2026-12-12", link: "https://meet.example.com/" + c.id,
+    level: { zayd: "متوسط", hafsa: "متوسط", aisha: "متقدم" }[c.id] || "مبتدئ",
+  }));
+  const students = STUDENTS.map(s => ({
+    id: s.id, name: s.name, gender: s.gender, birth: `${2026 - s.age}-${String(s.id % 12 + 1).padStart(2, "0")}-15`, level: s.level, status: s.status,
+    circles: [...s.circles, ...([10, 16, 22].includes(s.id) ? ["musa"] : [])], date: s.date, phone: s.phone,
+    guardian: s.age < 18 ? s.guardian : "", fee: s.status === "active" ? s.fee : null, free: s.status === "active" && s.free, note: "",
+  }));
+  const db = { students, teachers, circles, sessions: [], fees: {}, salaries: {}, seq: 100 };
+
+  // Session history: every scheduled day is recorded, except two left for the teacher to record.
+  const skip = ["zayd|2026-12-29", "masud|2026-12-31"], place = {};
+  for (let d = "2026-12-12"; d < TODAY; d = addDays(d, 1)) for (const c of circles) {
+    if (!c.days.includes(day(d)) || skip.includes(c.id + "|" + d)) continue;
+    const rows = {};
+    for (const s of students.filter(s => s.circles.includes(c.id) && s.date <= d)) {
+      const p = place[s.id] ??= { n: 0, last: null }, k = ++p.n;
+      const roll = (s.id * 7 + k * 3) % 11;
+      if (roll === 0) { rows[s.id] = { att: k % 2 ? "absent" : "excused", note: "" }; continue; }
+      const back = p.last ? [s.level === "مبتدئ" ? 114 : p.last[0], p.last[0]] : null;
+      const row = rows[s.id] = { att: "present", grade: (s.id * 3 + k) % 17 === 0 ? REDO : GRADES[[0, 0, 1, 2, 0][(s.id + k) % 5]], rev: back, note: "" };
+      if (c.type === "مراجعة") { row.rev = back || [114, 110]; continue; }
+      const [surah, from] = after(p.last, s.level);
+      row.new = [surah, from, s.level === "مبتدئ" ? AYAHS[surah - 1] : Math.min(from + (s.level === "متوسط" ? 9 : 4), AYAHS[surah - 1])];
+      if (row.grade !== REDO) p.last = row.new;
+    }
+    db.sessions.push({ circle: c.id, date: d, rows });
+  }
+  for (const s of students) if (s.status === "active" && !s.free) for (const m of PAY_MONTHS)
+    if (m >= s.date.slice(0, 7) && (m < THIS_MONTH ? !(s.id === 12 || (s.id === 20 && m === "2026-12")) : s.id % 5 === 0)) db.fees[`${s.id}|${m}`] = { amount: s.fee, on: m === THIS_MONTH ? TODAY : s.date > m + "-05" ? s.date : m + "-05" };
+  for (const t of teachers) for (const m of PAY_MONTHS.slice(1)) if (!(t.id === "t5" && m === "2026-12")) db.salaries[`${t.id}|${m}`] = { amount: t.salary, on: m + "-28" };
+  return db;
+}
+
+// Where the next new memorization starts: beginners go from the short surahs backwards, others go forwards.
+function after(last, level) {
+  if (!last) return level === "مبتدئ" ? [114, 1] : level === "متوسط" ? [78, 1] : [2, 1];
+  const [s, , to] = last;
+  if (to < AYAHS[s - 1]) return [s, to + 1];
+  return [level === "مبتدئ" ? Math.max(1, s - 1) : s % 114 + 1, 1];
+}
+
+const KEY = "dar-prototype-1";
+let db;
+try { db = JSON.parse(sessionStorage.getItem(KEY)); } catch { db = null; }
+db ||= seed();
+const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(db)); } catch { /* still works until refresh */ } };
+
+/* ---- lookups and rules ---- */
+const studentBy = id => db.students.find(s => s.id === +id);
+const teacherBy = id => db.teachers.find(t => t.id === id);
+const circleBy = id => db.circles.find(c => c.id === id);
+const byStatus = st => db.students.filter(s => s.status === st);
+const members = c => db.students.filter(s => s.circles.includes(c.id));
+const places = c => c.cap - members(c).length;
+const circlesOf = t => db.circles.filter(c => c.teacher === t.id);
+const fitsAge = (s, c) => { const a = ageOf(s.birth); return a >= c.min && a <= c.max; };
+const suitable = s => db.circles.filter(c => c.gender === s.gender && fitsAge(s, c) && places(c) > 0 && !s.circles.includes(c.id));
+const schedule = c => `${c.days.join("، ")}، الساعة ${clock(c.from)}`;
+const clash = (a, b) => a.id !== b.id && a.days.some(d => b.days.includes(d)) && a.from < b.to && b.from < a.to;
+const nextDate = c => { for (let i = 0; i < 7; i++) { const d = addDays(TODAY, i); if (c.days.includes(day(d)) && !sessionOf(c.id, d)) return d; } return addDays(TODAY, 7); };
+const sessionOf = (cid, date) => db.sessions.find(x => x.circle === cid && x.date === date);
+function unrecorded(c) {
+  const out = [];
+  if (members(c).length) for (let d = TODAY; d >= c.start; d = addDays(d, -1)) if (c.days.includes(day(d)) && !sessionOf(c.id, d)) out.push(d);
+  return out;
+}
+const historyOf = s => db.sessions.filter(x => x.rows[s.id]).map(x => ({ ...x.rows[s.id], date: x.date, circle: x.circle })).sort((a, b) => b.date.localeCompare(a.date));
+const lastNew = s => historyOf(s).find(r => r.new && r.grade !== REDO)?.new;
+function memorized(s) {
+  const map = new Map();
+  for (const r of historyOf(s)) if (r.new && r.grade !== REDO) {
+    const set = map.get(r.new[0]) || new Set();
+    for (let a = r.new[1]; a <= r.new[2]; a++) set.add(a);
+    map.set(r.new[0], set);
+  }
+  return [...map].map(([n, set]) => ({ n, name: SURAHS[n - 1], done: set.size, total: AYAHS[n - 1] }));
+}
+const attendance = s => { const all = historyOf(s); return { came: all.filter(r => r.att === "present").length, all: all.length }; };
+const portion = p => p ? `${SURAHS[p[0] - 1]} ${p[1]}–${p[2]}` : "";
+const review = r => !r ? "" : r[0] === r[1] ? SURAHS[r[0] - 1] : `من ${SURAHS[r[0] - 1]} إلى ${SURAHS[r[1] - 1]}`;
+function feeState(s, m) {
+  const p = db.fees[`${s.id}|${m}`];
+  if (p) return { key: "paid", text: "مدفوع", amount: p.amount };
+  if (s.free) return { key: "free", text: "مجاني", amount: 0 };
+  if (s.fee == null) return { key: "unset", text: "لم تُحدد الرسوم", amount: 0 };
+  return m < THIS_MONTH ? { key: "late", text: "متأخر", amount: s.fee } : { key: "due", text: "مستحق", amount: s.fee };
+}
+const feeMonths = s => s.status === "active" ? PAY_MONTHS.filter(m => m >= s.date.slice(0, 7)) : [];
+const salaryState = (t, m) => { const p = db.salaries[`${t.id}|${m}`]; return p ? { key: "paid", text: "تم الصرف", amount: p.amount } : { key: m < THIS_MONTH ? "late" : "due", text: m < THIS_MONTH ? "متأخر" : "لم يُصرف", amount: t.salary }; };
