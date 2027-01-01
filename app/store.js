@@ -105,7 +105,7 @@ function nextPortion({ due, new: got, grade }, level) {
   return portionAfter(got, level);
 }
 
-const KEY = "dar-prototype-6";
+const KEY = "dar-prototype-7";
 let db;
 try { db = JSON.parse(sessionStorage.getItem(KEY)); } catch { db = null; }
 db ||= seed();

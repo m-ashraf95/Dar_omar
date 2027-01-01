@@ -162,7 +162,7 @@ const circleProgress = (c, href, last) => { const list = members(c), none = h`<s
   }))) : h`<p class="note">لا يوجد طلاب في هذه الحلقة بعد.</p>`; };
 // What is required from a student next, in each of their circles.
 const nextWork = s => { const work = s.circles.map(circleBy).map(c => ({ c, ...dueOf(c.id, s, "9999") })).filter(x => x.due || x.rev);
-  return work.length > 0 && h`<section><h2>المطلوب للحصة القادمة</h2>${rowsOrNote(work, x => h`<strong>${x.c.name}</strong><span>${[x.due && `حفظ: ${portion(x.due)}`, x.rev && `مراجعة: ${review(x.rev)}`].filter(Boolean).join("، ")}</span>`, "")}</section>`; };
+  return work.length > 0 && h`<section><h2>المطلوب للحصة القادمة</h2>${paged("work-" + s.id, work, PAGE_HOME, rows => rowsOrNote(rows, x => h`<strong>${x.c.name}</strong><span>${[x.due && `حفظ: ${portion(x.due)}`, x.rev && `مراجعة: ${review(x.rev)}`].filter(Boolean).join("، ")}</span>`, ""))}</section>`; };
 const DONE = { full: "حفظ المطلوب كاملًا", part: "حفظ جزءًا منه", none: "لم يحفظ" };
 // All 114 surahs as numbered squares: green is finished, yellow is in progress, white is not started.
 const surahMap = (m, title) => { const by = new Map(m.map(x => [x.n, x])), full = m.filter(x => x.done === x.total).length, going = m.filter(x => x.done < x.total), part = x => `${x.name}: ${x.done} من ${x.total} آية`;
@@ -171,8 +171,14 @@ const surahMap = (m, title) => { const by = new Map(m.map(x => [x.n, x])), full 
       return h`<button type="button" class="${!x ? "" : x.done === x.total ? "full" : "part"}" data-act="surah" data-id="${i + 1}" title="${text}" aria-label="${text}" aria-pressed="false">${i + 1}</button>`; })}</div>
     <p class="surah-now" role="status">${going.length ? going.map(part).join("، ") : "اضغط على رقم السورة لعرض اسمها"}</p>`; };
 acts.surah = n => { $$(".surah-map button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === n)); $(".surah-now").textContent = $(`.surah-map [data-id="${n}"]`).title; };
-function progress(s, cid) {
+// Every session of the student with its attendance. The counts are buttons that show one kind only.
+let attShown = "all";
+const attendanceList = log => { const of = k => k === "all" ? log : log.filter(r => r.att === k);
+  return h`<h3>الحضور</h3>${log.length ? h`<div class="att-pick" role="group" aria-label="عرض الحصص حسب الحضور">${[["all", "الكل"], ...Object.entries(ATT)].map(([k, t]) => h`<button type="button" data-act="att" data-id="${k}" aria-pressed="${String(k === attShown)}">${t} <b>${of(k).length}</b></button>`)}</div>
+    ${paged("att-" + attShown, of(attShown), PAGE_CIRCLE, rows => rowsOrNote(rows, r => h`<div><strong>${day(r.date)} ${longDate(r.date)}</strong><small>${circleBy(r.circle)?.name}</small></div>${st(r.att === "present" ? "paid" : r.att === "absent" ? "late" : "due", ATT[r.att])}`, "لا توجد حصص."))}` : h`<p class="note">لا توجد حصص مسجلة بعد.</p>`}`; };
+acts.att = k => { attShown = k; openPage["att-" + k] = 1; render(); $(`.att-pick [data-id="${k}"]`)?.focus({ preventScroll: true }); };
+function progress(s, cid, records) {
   const a = attendance(s, cid), m = memorized(s), log = historyOf(s, cid);
-  return { summary: h`<section class="s-sum"><h2>الحفظ والحضور</h2><dl class="pair"><div><dt>الحضور</dt><dd>${a.all ? `${a.came} من ${a.all}` : "لا توجد حصص"}</dd></div></dl>${surahMap(m, cid ? "السور في كل الحلقات" : "السور")}</section>`,
+  return { summary: h`<section class="s-sum"><h2>الحفظ والحضور</h2>${records ? attendanceList(log) : h`<dl class="pair"><div><dt>الحضور</dt><dd>${a.all ? `${a.came} من ${a.all}` : "لا توجد حصص"}</dd></div></dl>`}${surahMap(m, cid ? "السور في كل الحلقات" : "السور")}</section>`,
     log: () => h`<section class="s-log"><h2>${cid ? "السجل الكامل في هذه الحلقة" : "سجل الحصص"}</h2>${log.length ? paged(`log-${s.id}-${cid || ""}`, log, PAGE_SESSIONS, rows => grid(["التاريخ", ...(cid ? [] : ["الحلقة"]), "الحضور", "المطلوب", "ما حفظه", "المراجعة", "التقييم"], rows.map(r => [h`<span class="date">${longDate(r.date)}</span>`, ...(cid ? [] : [circleBy(r.circle)?.name]), r.att === "present" ? ATT.present : st("nocircle", ATT[r.att]), portion(r.due), gotOf(r), wrapped(review(r.rev)), gradeOf(r.grade, r.note)]))) : h`<p class="note">لا توجد حصص مسجلة بعد.</p>`}</section>` };
 }

@@ -3,7 +3,8 @@ const gate = (title, sub, body, cls = "") => h`<div class="gate ${cls}"><div cla
 const trail = new Raw(`<svg class="trail" width="176" height="12" aria-hidden="true">${Array.from({ length: 11 }, (_, i) => `<circle cx="${168 - i * 15}" cy="6" r="${(4.2 - i * 0.32).toFixed(2)}"/>`).join("")}</svg>`);
 
 const BROWSE = [["#/home", "إدارة", "الطلبات والطلاب والمعلمون والحلقات والمدفوعات"], ["#/t/home", "معلم", "حلقاته وتسجيل الحصص ومتابعة طلابه"], ["#/s/home", "طالب", "حلقاته وتقدمه ورسومه"], ["#/register", "طالب جديد", "نموذج التسجيل في الدار"]];
-route("#/map", "", "", () => ({ title: "تصفح النموذج", html: gate("تصفح كـ", "", h`<ul class="browse">${BROWSE.map(([to, name, what]) => h`<li><a href="${to}"><strong>${name}</strong><span>${what}</span></a></li>`)}</ul>`) }));
+route("#/map", "", "", () => ({ title: "تصفح النموذج", html: gate("تصفح كـ", "", h`<ul class="browse">${BROWSE.map(([to, name, what]) => h`<li><a href="${to}"><strong>${name}</strong><span>${what}</span></a></li>`)}</ul>
+  <div class="about"><p>هذا نموذج تجريبي، وكل البيانات فيه وهمية. الإصدار 1.</p>${btn("reset", "", "إعادة البيانات إلى بدايتها")}</div>`) }));
 
 route("#/login", 1, "", () => ({ title: "تسجيل الدخول", html: gate("تسجيل الدخول", "", h`<form class="form" id="login">
   <div class="field"><label for="u">رقم الهاتف</label><input id="u" value="0100 000 0000" readonly dir="ltr"></div>
@@ -13,7 +14,7 @@ route("#/login", 1, "", () => ({ title: "تسجيل الدخول", html: gate("�
     <optgroup label="معلم">${db.teachers.map(t => option("teacher:" + t.id, t.name))}</optgroup>
     <optgroup label="طالب">${db.students.filter(s => ["active", "nocircle"].includes(s.status)).map(s => option("student:" + s.id, s.name))}</optgroup></select></div>
   <div class="acts"><button class="btn primary">دخول</button></div></form>
-  <p class="alt">طالب جديد؟ <a href="#/register">سجّل من هنا</a></p>`) }), "تسجيل الدخول");
+  <p class="alt">طالب جديد؟ <a href="#/register">سجّل من هنا</a></p><p class="alt"><a href="#/map">العودة إلى البداية</a></p>`) }), "تسجيل الدخول");
 
 const personFields = extra => [
   { name: "name", label: "الاسم الكامل", req: "اكتب الاسم الكامل", cls: "wide", attrs: 'autocomplete="off" maxlength="80"', check: v => v.split(/\s+/).length < 2 ? "اكتب الاسم الأول واسم العائلة على الأقل" : "" },

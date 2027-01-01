@@ -1,4 +1,4 @@
-// Menu, review bar, routing and events.
+// Menu, routing and events.
 const MENU = {
   admin: () => [["#/home", "الرئيسية"], ["#/requests", "طلبات التسجيل", byStatus("pending").length], ["#/students", "الطلاب"], ["#/teachers", "المعلمون"], ["#/circles", "الحلقات"], ["#/fees", "الرسوم الشهرية"], ["#/salaries", "مستحقات المعلمين"]],
   teacher: () => [["#/t/home", "الرئيسية"], ["#/t/money", "مستحقاتي"]],
@@ -22,10 +22,7 @@ function render() {
   document.title = s.title;
   if (s.kind === "list") delete b.dataset.screen; else b.dataset.screen = s.kind || "page";
   const role = r?.role ?? "", on = role !== "" ? parent(hash) : "";
-  $("#switch").innerHTML = val(h`<strong>نموذج تجريبي ببيانات وهمية</strong>
-    <span class="sep">تصفح كـ:</span>${[["admin", "إدارة"], ["teacher", "معلم"], ["student", "طالب"]].map(([k, t]) => h`<a href="${HOME[k]}" ${role === k && 'aria-current="page"'}>${t}</a>`)}<a href="#/register" ${hash === "#/register" && 'aria-current="page"'}>طالب جديد</a>
-    <span class="sep"></span><a href="#/map" ${hash === "#/map" && 'aria-current="page"'}>البداية</a><button type="button" data-act="reset">إعادة البيانات</button><span class="ver">الإصدار 1</span>`);
-  $("#app").innerHTML = val(role === "" && r ? s.html : h`<div class="app"><aside><div class="brand"><span class="logo" role="img" aria-label="شعار الدار"></span><span class="brand-name">دار عمر بن عبدالعزيز</span></div>${trail}<nav aria-label="القائمة الرئيسية">${MENU[me.role]().map(([to, t, n]) => h`<a href="${to}" ${to === on && 'aria-current="page"'}>${t} ${n > 0 && h`<b>${n}</b>`}</a>`)}</nav></aside><main>${s.html}</main></div>`);
+  $("#app").innerHTML = val(role === "" && r ? s.html : h`<div class="app"><aside><a class="brand" href="#/map" title="البداية"><span class="logo" role="img" aria-label="شعار الدار"></span><span class="brand-name">دار عمر بن عبدالعزيز</span></a>${trail}<nav aria-label="القائمة الرئيسية">${MENU[me.role]().map(([to, t, n]) => h`<a href="${to}" ${to === on && 'aria-current="page"'}>${t} ${n > 0 && h`<b>${n}</b>`}</a>`)}</nav></aside><main>${s.html}</main></div>`);
   $("main > header")?.insertAdjacentHTML("beforeend", val(h`<div class="user">${me.role === "admin" && h`<span>${me.title || "مدير"}</span>`}<a href="#/login">خروج</a></div>`));
   if (LIST) drawList();
   if (FORM) liveForm();
