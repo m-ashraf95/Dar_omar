@@ -17,7 +17,6 @@ small{display:block;color:var(--muted);font-size:.9em}
 .end{display:flex;align-items:center;gap:8px;flex:none}
 .count{font:400 .7em var(--font);color:var(--muted)}
 .pair{margin:0}.pair>div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--soft)}.pair dt{margin:0;flex:none}.pair dd{margin:0;text-align:left}
-.surahs{margin-top:14px}.surahs>li{display:grid;grid-template-columns:72px 1fr 76px;padding:6px 0;border:0}.surahs>li>span:last-child{text-align:left;color:var(--muted);font-size:.92em}
 .bar{height:4px;background:var(--soft);display:block}.bar i{display:block;height:100%;background:var(--teal)}
 .st.late{color:#a02f2f}.st.due,.st.unset{color:#8a4b00}.st.free,.st.paid{color:var(--muted)}
 td .btn{padding-block:3px}
@@ -88,3 +87,7 @@ summary{cursor:pointer;color:var(--muted)}summary:hover{color:var(--ink)}details
 .pager{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}.pager .btn{min-width:34px;padding:3px 10px}.pager [aria-current]{background:var(--teal);border-color:var(--teal);color:#fff}#foot .pager{margin:0;margin-inline-start:auto}
 /* Wide tables wrap their text, then scroll, so they never cover the side column. */
 .body,.side{grid-template-columns:minmax(0,1fr)}.body td :is(small,.wrap){white-space:normal}
+.s-sum h3{margin:16px 0 4px;font-size:1em;font-weight:600}
+.surah-key{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:6px 0 10px;padding:0;font-size:.92em}.surah-key li{display:flex;align-items:center;gap:5px}.surah-key i{width:13px;height:13px;border:1px solid #cfc7b6;border-radius:3px;background:#fff}
+.surah-map{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;max-width:380px}.surah-map button{aspect-ratio:1;min-width:0;padding:0;border:1px solid #cfc7b6;border-radius:4px;background:#fff;color:var(--muted);font:500 11px/1 var(--font);cursor:pointer}
+.surah-key .full,.surah-map .full{background:#2e7d4f;border-color:#2e7d4f;color:#fff}.surah-key .part,.surah-map .part{background:#f6cf4a;border-color:#d3a91c;color:#3d3000}.surah-map button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}.surah-now{margin:10px 0 0;font-weight:600}
